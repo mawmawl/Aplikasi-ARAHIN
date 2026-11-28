@@ -1,0 +1,10 @@
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Compose-only app: a bare platform theme, the design paints everything itself. -->
+    <style name="Base.Theme.ARAHIN" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/arahin_window</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+
+    <style name="Theme.ARAHIN" parent="Base.Theme.ARAHIN" />
+</resources>

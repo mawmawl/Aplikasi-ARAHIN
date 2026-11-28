@@ -1,0 +1,426 @@
+package com.example.arahin.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.example.arahin.design.BackdropHost
+import com.example.arahin.data.LocalArahinState
+import com.example.arahin.data.latLng
+import com.example.arahin.design.CircleGlassButton
+import com.example.arahin.design.ForestTile
+import com.example.arahin.design.GlassSheet
+import com.example.arahin.data.Directions
+import com.example.arahin.design.Glass
+import com.example.arahin.design.Grow
+import com.example.arahin.design.HSpace
+import com.example.arahin.design.HomeIndicator
+import com.example.arahin.design.LocalPalette
+import com.example.arahin.design.OsmMap
+import com.example.arahin.design.MapArt
+import com.example.arahin.design.PrimaryButton
+import com.example.arahin.design.SecondaryButton
+import com.example.arahin.design.StatusBar
+import com.example.arahin.design.Text
+import com.example.arahin.design.Ts
+import com.example.arahin.design.VSpace
+import com.example.arahin.design.VIcon
+import com.example.arahin.design.dot
+import com.example.arahin.design.fillPath
+import com.example.arahin.design.strokePath
+import androidx.compose.ui.platform.testTag
+import com.example.arahin.design.tabular
+
+/** 08 — Route Preview. */
+@Composable
+fun RoutePreview08(onNavigate: (String) -> Unit) {
+    val p = LocalPalette.current
+    val state = LocalArahinState.current
+    val context = LocalContext.current
+    // Destination comes from the app's selection (search result or map pin), the origin from the
+    // device's last fix when permission allows — otherwise the town centre.
+    val destination = remember(state.selectedPoi) {
+        com.example.arahin.data.placeById(state.selectedPoi) ?: com.example.arahin.data.Pois.baturraden
+    }
+    // Distances are measured from the device's own position; the town centre is only the fallback.
+    val origin = state.origin
+    var route by remember { mutableStateOf<com.example.arahin.data.RouteResult?>(null) }
+    var routed by remember { mutableStateOf(false) }
+    LaunchedEffect(state.routeMode, destination.id) {
+        val target = destination.latLng()
+        if (target == null) {
+            // No coordinates means no route: better an empty value than a made-up "0 m".
+            route = null
+            routed = false
+            return@LaunchedEffect
+        }
+        val computed = withContext(Dispatchers.IO) {
+            com.example.arahin.data.Routing.route(origin, target, state.routeMode)
+        }
+        route = computed ?: com.example.arahin.data.Routing.fallback(origin, target, state.routeMode)
+        routed = computed != null
+    }
+    val mapView = com.example.arahin.design.rememberMapViewState(origin.first, origin.second, 12f)
+    var mapTouched by remember { mutableStateOf(false) }
+    // Follow the route while the camera is still ours; once the user pans or pinches, it is theirs.
+    LaunchedEffect(route, mapTouched) {
+        val points = route?.points
+        if (!mapTouched && points != null && points.size >= 2) {
+            val mid = points[points.size / 2]
+            mapView.lat = mid.first
+            mapView.lng = mid.second
+        }
+    }
+    val etaText = route?.durationLabel ?: "…"
+    val distText = route?.distanceLabel ?: "…"
+    BackdropHost(
+        backdrop = {
+            OsmMap(
+                modifier = Modifier.fillMaxSize(),
+                view = mapView,
+                onUserGesture = { mapTouched = true },
+                markers = listOfNotNull(
+                    destination.latLng()?.let {
+                        com.example.arahin.design.MapMarker(destination.id, it.first, it.second, p.terra)
+                    },
+                    com.example.arahin.design.MapMarker("origin", origin.first, origin.second, p.green),
+                ),
+                route = route?.points ?: emptyList(),
+                routeColor = p.green,
+            )
+        },
+    ) {
+        Column(Modifier.fillMaxSize()) {
+            StatusBar()
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.Top,
+            ) {
+                CircleGlassButton("back", 40.dp, 18.dp, sheet = true) { onNavigate("04") }
+                HSpace(10.dp)
+                GlassSheet(Modifier.weight(1f).height(92.dp), shape = RoundedCornerShape(16.dp)) {
+                    Column(Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.size(10.dp).clip(RoundedCornerShape(5.dp)).background(p.green))
+                            HSpace(10.dp)
+                            Text(state.originLabel, tabular(13), p.ink2)
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.size(10.dp).clip(RoundedCornerShape(5.dp)).background(p.terra))
+                            HSpace(10.dp)
+                            Text(destination.name, tabular(13, FontWeight.SemiBold), maxLines = 1, softWrap = false)
+                        }
+                    }
+                }
+            }
+            Box(Modifier.fillMaxWidth().padding(end = 24.dp), contentAlignment = Alignment.CenterEnd) {
+                GlassSheet(Modifier.height(28.dp), shape = RoundedCornerShape(10.dp)) {
+                    Box(Modifier.padding(horizontal = 12.dp), contentAlignment = Alignment.Center) {
+                        Text(
+                            if (routed) "Rute tercepat" else "Perkiraan · offline",
+                            tabular(11), p.ink2, maxLines = 1,
+                        )
+                    }
+                }
+            }
+            Grow()
+            GlassSheet(
+                Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+            ) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp)) {
+                    Box(Modifier.align(Alignment.CenterHorizontally).size(40.dp, 4.dp).clip(RoundedCornerShape(2.dp)).background(p.divider))
+                    Row(Modifier.fillMaxWidth().padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(destination.name, Ts.h2, maxLines = 1, softWrap = false)
+                            Text(
+                                destination.address.ifEmpty { destination.location },
+                                Ts.secondary, p.ink2, maxLines = 1, softWrap = false,
+                            )
+                        }
+                        Column(horizontalAlignment = Alignment.End) {
+                            Text(etaText, tabular(20, FontWeight.Bold), p.metric)
+                            Text(distText, tabular(13, FontWeight.Medium), p.ink2)
+                        }
+                    }
+                    Row(
+                        Modifier.fillMaxWidth().padding(top = 14.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        listOf("Car" to "32 min", "Motorcycle" to "27 min", "Walking" to "3h 40m", "Transit" to "48 min")
+                            .forEach { (mode, time) ->
+                                val active = state.routeMode == mode
+                                Box(
+                                    Modifier.weight(1f).height(52.dp)
+                                        .clickable { state.routeMode = mode }
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(if (active) p.pillActive else p.pill),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Text(
+                                            mode,
+                                            tabular(12, FontWeight.SemiBold),
+                                            if (active) p.pillActiveInk else p.pillInk,
+                                        )
+                                        Text(
+                                            time, tabular(11),
+                                            if (active) p.pillActiveInk else p.pillInk,
+                                        )
+                                    }
+                                }
+                            }
+                    }
+                    Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        SecondaryButton("Add Stop", Modifier.weight(1f), height = 40.dp, fontSize = 13, icon = "plus", shape = RoundedCornerShape(12.dp)) { onNavigate("10") }
+                        SecondaryButton("Save Route", Modifier.weight(1f), height = 40.dp, fontSize = 13, shape = RoundedCornerShape(12.dp)) { onNavigate("14") }
+                    }
+                    PrimaryButton("Start Navigation", Modifier.fillMaxWidth().padding(top = 12.dp), height = 50.dp, icon = "navigate") {
+                        // The journey is written to the database here, so screen 16 shows real trips.
+                        state.recordTrip(
+                            origin = "Lokasimu",
+                            destination = destination.name,
+                            distance = route?.distanceLabel ?: "-",
+                            duration = route?.durationLabel ?: "-",
+                        )
+                        onNavigate("09")
+                    }
+                    HomeIndicator()
+                }
+            }
+        }
+    }
+}
+
+/** 09 — Smart Navigation. */
+@Composable
+fun SmartNavigation09(onNavigate: (String) -> Unit) {
+    val p = LocalPalette.current
+    val state = LocalArahinState.current
+    val context = LocalContext.current
+    val destination = remember(state.selectedPoi) {
+        com.example.arahin.data.placeById(state.selectedPoi) ?: com.example.arahin.data.Pois.baturraden
+    }
+    // Distances are measured from the device's own position; the town centre is only the fallback.
+    val origin = state.origin
+    var route by remember { mutableStateOf<com.example.arahin.data.RouteResult?>(null) }
+    var routed by remember { mutableStateOf(false) }
+    LaunchedEffect(state.routeMode, destination.id) {
+        val target = destination.latLng()
+        if (target == null) {
+            // No coordinates means no route: better an empty value than a made-up "0 m".
+            route = null
+            routed = false
+            return@LaunchedEffect
+        }
+        val computed = withContext(Dispatchers.IO) {
+            com.example.arahin.data.Routing.route(origin, target, state.routeMode, withSteps = true)
+        }
+        route = computed ?: com.example.arahin.data.Routing.fallback(origin, target, state.routeMode)
+        routed = computed != null
+    }
+    // Turn-by-turn: how far along the route the rider already is, which manoeuvre that is, and the
+    // next few. The arithmetic lives in Directions so it is unit-tested instead of eyeballed.
+    val steps = route?.steps.orEmpty()
+    val travelled = remember(route, origin) {
+        route?.points?.let { Directions.progressMetres(it, origin) } ?: 0.0
+    }
+    val currentStep = remember(steps, travelled) { Directions.current(steps, travelled) }
+    val upcomingSteps = remember(steps, travelled) { Directions.upcoming(steps, travelled, 3) }
+    // The camera follows a point part-way along the real route, so the line runs "up" the map.
+    val camera = route?.points?.let { points ->
+        // Brackets matter: `points.size / 3.coerceAtLeast(1)` clamps the 3, not the quotient, which
+        // indexes past the end for short routes.
+        points[(points.size / 3).coerceIn(0, points.size - 1)]
+    } ?: origin
+    val mapView = com.example.arahin.design.rememberMapViewState(
+        camera.first, camera.second, (13f + (state.zoom - 1f) * 3f).coerceIn(12f, 18f),
+    )
+    var mapTouched by remember { mutableStateOf(false) }
+    LaunchedEffect(camera, mapTouched) {
+        if (!mapTouched) {
+            mapView.lat = camera.first
+            mapView.lng = camera.second
+        }
+    }
+    BackdropHost(
+        backdrop = {
+            OsmMap(
+                modifier = Modifier.fillMaxSize(),
+                view = mapView,
+                onUserGesture = { mapTouched = true },
+                markers = listOfNotNull(
+                    destination.latLng()?.let {
+                        com.example.arahin.design.MapMarker(destination.id, it.first, it.second, p.terra)
+                    },
+                    com.example.arahin.design.MapMarker("origin", origin.first, origin.second, p.green),
+                ),
+                route = route?.points ?: emptyList(),
+                routeColor = p.green,
+            )
+        },
+    ) {
+        Column(Modifier.fillMaxSize()) {
+            StatusBar()
+            ForestTile(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).height(88.dp)) {
+                Row(Modifier.fillMaxSize().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        Modifier.size(48.dp).clip(RoundedCornerShape(16.dp)).background(Color(0x29FAFAF7)),
+                        contentAlignment = Alignment.Center,
+                    ) { VIcon("arrowUp", 24.dp, Color(0xFFFAFAF7), 2.2f) }
+                    HSpace(14.dp)
+                    Column {
+                        Text(
+                            "${destination.name} · ${route?.durationLabel ?: "…"} · ${route?.distanceLabel ?: "…"}",
+                            tabular(11), Color(0xFFE5EBDD), maxLines = 1, softWrap = false,
+                        )
+                        Text(
+                            if (routed) "Mengikuti rute nyata" else "Perkiraan rute (offline)",
+                            tabular(17, FontWeight.Bold, 1.2f), Color(0xFFFAFAF7),
+                        )
+                    }
+                }
+            }
+            currentStep?.let { (step, left) ->
+                ManoeuvreCard(step, left, Modifier.fillMaxWidth().padding(horizontal = 16.dp))
+                VSpace(6.dp)
+            }
+            Box(Modifier.fillMaxWidth().padding(end = 16.dp), contentAlignment = Alignment.CenterEnd) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    CircleGlassButton("crosshair", 44.dp, 18.dp, sheet = true, tint = p.metric) { onNavigate("12") }
+                    CircleGlassButton("plus", 44.dp, 18.dp, sheet = true) {
+                        state.zoom = if (state.zoom >= 2f) 1f else state.zoom + 0.5f
+                    }
+                    CircleGlassButton("route", 44.dp, 18.dp, sheet = true) { onNavigate("08") }
+                }
+            }
+            Grow()
+            GlassSheet(Modifier.fillMaxWidth().padding(horizontal = 16.dp), shape = RoundedCornerShape(28.dp)) {
+                Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Tujuan", tabular(12), p.ink2)
+                            Text(destination.shortName, tabular(18, FontWeight.Bold), maxLines = 1, softWrap = false)
+                        }
+                        Column(horizontalAlignment = Alignment.End) {
+                            Text(
+                                (route?.durationLabel ?: "…") + " ETA",
+                                tabular(18, FontWeight.Bold), p.metric,
+                            )
+                            Text(
+                                "${route?.distanceLabel ?: "…"} dari lokasimu",
+                                tabular(12), p.ink2,
+                            )
+                        }
+                    }
+                    if (upcomingSteps.isNotEmpty()) {
+                        VSpace(12.dp)
+                        Box(Modifier.fillMaxWidth().height(1.dp).background(p.divider))
+                        VSpace(8.dp)
+                        upcomingSteps.forEachIndexed { index, step ->
+                            Row(
+                                Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Box(
+                                    Modifier.size(22.dp).clip(RoundedCornerShape(7.dp))
+                                        .background(if (index == 0) p.green else p.sub),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    VIcon(
+                                        Directions.icon(step), 13.dp,
+                                        if (index == 0) p.ink1 else p.ink2, 2f,
+                                    )
+                                }
+                                HSpace(10.dp)
+                                Text(
+                                    Directions.instruction(step),
+                                    tabular(11), p.ink1,
+                                    modifier = Modifier.weight(1f), maxLines = 1, softWrap = false,
+                                )
+                                Text(Directions.distanceLabel(step.distanceMeters), tabular(11), p.ink2)
+                            }
+                        }
+                    } else if (route != null) {
+                        // Be explicit rather than pretending: without manoeuvres the app can only
+                        // follow the line on the map.
+                        Text(
+                            "Belokan belum bisa dihitung — ikuti garis rute di peta.",
+                            tabular(10), p.ink2, modifier = Modifier.padding(top = 10.dp),
+                        )
+                    }
+                    Box(
+                        Modifier.fillMaxWidth().padding(top = 14.dp).height(46.dp)
+                            .clickable { onNavigate("04") }
+                            .clip(RoundedCornerShape(14.dp)).background(p.terra),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text("End Navigation", tabular(15, FontWeight.SemiBold), Color(0xFFFAFAF7))
+                    }
+                }
+            }
+            HomeIndicator()
+        }
+    }
+}
+/** Test tag for the turn-by-turn card, so the instrumented test can assert on it. */
+const val MANOEUVRE_TEST_TAG = "manoeuvre-card"
+
+/** The instruction card: icon, sentence and the distance left on this stretch. */
+@Composable
+fun ManoeuvreCard(
+    step: com.example.arahin.data.RouteStep,
+    metresLeft: Double,
+    modifier: Modifier = Modifier,
+) {
+    val p = LocalPalette.current
+    Glass(modifier.testTag(MANOEUVRE_TEST_TAG), shape = RoundedCornerShape(20.dp)) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).background(p.sub),
+                contentAlignment = Alignment.Center,
+            ) { VIcon(Directions.icon(step), 20.dp, p.metric, 2f) }
+            HSpace(12.dp)
+            Column(Modifier.weight(1f)) {
+                Text(
+                    Directions.instruction(step),
+                    tabular(15, FontWeight.SemiBold, 1.25f), p.ink1, maxLines = 2,
+                )
+                Text(
+                    Directions.aheadLabel(metresLeft),
+                    tabular(11), p.ink2, Modifier.padding(top = 2.dp),
+                )
+            }
+        }
+    }
+}

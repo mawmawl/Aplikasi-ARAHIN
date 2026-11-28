@@ -1,0 +1,221 @@
+package com.example.arahin.data
+
+import android.os.Build
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+import java.util.Locale
+
+/**
+ * One manoeuvre from OSRM: what to do, on which road, and how long this stretch is. Without these the
+ * navigation screen can only say "follow the route", which is not navigation.
+ */
+data class RouteStep(
+    val distanceMeters: Double,
+    val type: String,
+    val modifier: String,
+    val roadName: String,
+    val exit: Int = 0,
+)
+
+/** A computed route: real road geometry plus the numbers the UI shows. */
+data class RouteResult(
+    val points: List<Pair<Double, Double>>,   // lat, lng
+    val distanceMeters: Double,
+    val durationSeconds: Double,
+    val steps: List<RouteStep> = emptyList(),
+) {
+    val distanceLabel: String
+        get() = if (distanceMeters >= 1000) {
+            String.format(Locale.US, "%.1f km", distanceMeters / 1000.0)
+        } else {
+            "${distanceMeters.toInt()} m"
+        }
+
+    val durationLabel: String
+        get() {
+            val minutes = (durationSeconds / 60.0).toInt()
+            return if (minutes >= 60) "${minutes / 60}h ${minutes % 60}m" else "$minutes min"
+        }
+}
+
+/**
+ * Routing through an OSRM server (the public demo instance by default).
+ *
+ * OSRM returns real road geometry, so the map draws the path that actually exists and the distance /
+ * ETA in the UI are computed, not typed in. When the server is unreachable the caller falls back to
+ * the catalogue numbers — a route preview must never be blank.
+ */
+object Routing {
+    private const val BASE = "https://router.project-osrm.org/route/v1"
+
+    /** OSRM profile per travel mode; unknown modes fall back to driving. */
+    fun profileFor(mode: String): String = when (mode) {
+        "Walking" -> "foot"
+        "Motorcycle" -> "driving"
+        "Transit" -> "driving"
+        else -> "driving"
+    }
+
+    fun url(
+        from: Pair<Double, Double>,
+        to: Pair<Double, Double>,
+        profile: String,
+        steps: Boolean = false,
+    ): String =
+        String.format(
+            Locale.US,
+            "%s/%s/%.6f,%.6f;%.6f,%.6f?overview=full&geometries=geojson&steps=%s",
+            BASE, profileFor(profile), from.second, from.first, to.second, to.first,
+            steps.toString(),
+        )
+
+    /** Parse an OSRM response. Kept separate so it can be unit-tested without a network. */
+    fun parse(body: String): RouteResult? {
+        val json = runCatching { JSONObject(body) }.getOrNull() ?: return null
+        if (json.optString("code") != "Ok") return null
+        val route = json.optJSONArray("routes")?.optJSONObject(0) ?: return null
+        val coords = route.optJSONObject("geometry")?.optJSONArray("coordinates") ?: return null
+        val points = ArrayList<Pair<Double, Double>>(coords.length())
+        for (i in 0 until coords.length()) {
+            val pair = coords.optJSONArray(i) ?: continue
+            points.add(pair.optDouble(1) to pair.optDouble(0))
+        }
+        if (points.isEmpty()) return null
+        return RouteResult(
+            points = points,
+            distanceMeters = route.optDouble("distance"),
+            durationSeconds = route.optDouble("duration"),
+            steps = parseSteps(route),
+        )
+    }
+
+    /**
+     * A route through every waypoint at once — this is how the fuel screen measures the real chain
+     * "origin → Rita → Arasta → Gacoan → origin" instead of adding straight lines together.
+     */
+    fun urlThrough(points: List<Pair<Double, Double>>, profile: String): String {
+        val path = points.joinToString(";") {
+            String.format(Locale.US, "%.6f,%.6f", it.second, it.first)
+        }
+        return String.format(
+            Locale.US,
+            "%s/%s/%s?overview=full&geometries=geojson&steps=false",
+            BASE, profileFor(profile), path,
+        )
+    }
+
+    /** Manoeuvres of the first leg; an empty list when the server did not send them. */
+    private fun parseSteps(route: JSONObject): List<RouteStep> {
+        val leg = route.optJSONArray("legs")?.optJSONObject(0) ?: return emptyList()
+        val steps = leg.optJSONArray("steps") ?: return emptyList()
+        val out = ArrayList<RouteStep>(steps.length())
+        for (i in 0 until steps.length()) {
+            val step = steps.optJSONObject(i) ?: continue
+            val maneuver = step.optJSONObject("maneuver") ?: continue
+            out.add(
+                RouteStep(
+                    distanceMeters = step.optDouble("distance"),
+                    type = maneuver.optString("type"),
+                    modifier = maneuver.optString("modifier"),
+                    roadName = step.optString("name"),
+                    exit = maneuver.optInt("exit"),
+                ),
+            )
+        }
+        return out
+    }
+
+    /** Blocking call — invoke from a background dispatcher. Returns null when anything fails. */
+    fun route(
+        from: Pair<Double, Double>,
+        to: Pair<Double, Double>,
+        mode: String,
+        withSteps: Boolean = false,
+    ): RouteResult? = fetch(url(from, to, mode, withSteps))
+
+    fun routeThrough(points: List<Pair<Double, Double>>, mode: String): RouteResult? {
+        if (points.size < 2) return null
+        return fetch(urlThrough(points, mode))
+    }
+
+    private fun fetch(address: String): RouteResult? {
+        var connection: HttpURLConnection? = null
+        return try {
+            connection = (URL(address).openConnection() as HttpURLConnection).apply {
+                connectTimeout = 6000
+                readTimeout = 6000
+                requestMethod = "GET"
+                setRequestProperty("User-Agent", USER_AGENT)
+            }
+            if (connection.responseCode !in 200..299) return null
+            val body = connection.inputStream.bufferedReader().use { it.readText() }
+            parse(body)
+        } catch (e: Exception) {
+            null
+        } finally {
+            connection?.disconnect()
+        }
+    }
+
+    /** Straight-line estimate, used when the routing server cannot be reached. */
+    fun fallback(from: Pair<Double, Double>, to: Pair<Double, Double>, mode: String): RouteResult {
+        val metres = haversine(from, to) * 1.25  // roads are longer than the crow flies
+        val kmh = when (mode) {
+            "Walking" -> 4.5
+            "Motorcycle" -> 38.0
+            "Transit" -> 24.0
+            else -> 32.0
+        }
+        val metresPerSecond = kmh * 1000.0 / 3600.0
+        return RouteResult(listOf(from, to), metres, metres / metresPerSecond)
+    }
+
+    fun haversine(a: Pair<Double, Double>, b: Pair<Double, Double>): Double {
+        val r = 6371000.0
+        val dLat = Math.toRadians(b.first - a.first)
+        val dLng = Math.toRadians(b.second - a.second)
+        val lat1 = Math.toRadians(a.first)
+        val lat2 = Math.toRadians(b.first)
+        val h = Math.sin(dLat / 2).let { it * it } +
+            Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLng / 2).let { it * it }
+        return 2 * r * Math.asin(Math.sqrt(h))
+    }
+
+    private val USER_AGENT = "ARAHIN-Android/1.1 (com.example.arahin) " +
+        "(Android ${Build.VERSION.RELEASE})"
+}
+
+/**
+ * Coordinates are written two ways in this app: the core destinations carry human-readable degrees
+ * and minutes ("7°18'54"S 109°13'44"E") for the detail screen, the wider catalogue carries decimals.
+ * Both have to become a lat/lng pair, or routing silently falls back to "0 m away".
+ */
+fun Poi.latLng(): Pair<Double, Double>? {
+    val parts = coords.split(",")
+    if (parts.size == 2) {
+        val lat = parts[0].trim().toDoubleOrNull()
+        val lng = parts[1].trim().toDoubleOrNull()
+        if (lat != null && lng != null) return lat to lng
+    }
+    val dms = DMS.findAll(coords).toList()
+    if (dms.size == 2) {
+        val lat = dmsDegrees(dms[0])
+        val lng = dmsDegrees(dms[1])
+        if (lat != null && lng != null) return lat to lng
+    }
+    return null
+}
+
+private val DMS = Regex("""(\d+)\s*°\s*(\d+)\s*'\s*([0-9.]+)\s*"\s*([NSEWnsew])""")
+
+private fun dmsDegrees(match: MatchResult): Double? {
+    val degrees = match.groupValues[1].toDoubleOrNull() ?: return null
+    val minutes = match.groupValues[2].toDoubleOrNull() ?: return null
+    val seconds = match.groupValues[3].toDoubleOrNull() ?: return null
+    val value = degrees + minutes / 60.0 + seconds / 3600.0
+    return if (match.groupValues[4].uppercase() in listOf("S", "W")) -value else value
+}
+
+/** Purwokerto town centre — the origin used when the device has no location permission. */
+val PURWOKERTO = -7.4249 to 109.2396
