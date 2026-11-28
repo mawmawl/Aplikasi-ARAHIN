@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -105,6 +106,7 @@ fun Map12(onNavigate: (String) -> Unit) {
             else com.example.arahin.design.MapMarker(poi.id, coords.first, coords.second, p.terra)
         }
     }
+
     ScreenScaffold(
         backdrop = {
             OsmMap(
@@ -155,6 +157,25 @@ fun Map12(onNavigate: (String) -> Unit) {
                             active = state.mapFilter == filter,
                             height = 32.dp, fontSize = 12, horizontalPadding = 13.dp,
                             onClick = { state.mapFilter = filter },
+                        )
+                    }
+                }
+                // Under the chips, not beside them: a counter on the same row squeezed the last two
+                // chips off the screen. Without a count the chips looked inert, because the markers are
+                // small dots — 33 places dropping to 4 read as "nothing happened".
+                Text(
+                    "${visibleMarkers.size} tempat di peta",
+                    tabular(11, FontWeight.SemiBold), p.ink2, Modifier.padding(top = 6.dp, start = 2.dp),
+                )
+                if (visibleMarkers.isEmpty()) {
+                    Box(
+                        Modifier.padding(top = 8.dp).clip(RoundedCornerShape(9.dp)).background(p.badge)
+                            .padding(horizontal = 10.dp, vertical = 5.dp),
+                    ) {
+                        Text(
+                            if (state.mapFilter == "Tersimpan") "Belum ada tempat tersimpan"
+                            else "Tidak ada tempat di kategori ini",
+                            tabular(11), p.badgeInk,
                         )
                     }
                 }
