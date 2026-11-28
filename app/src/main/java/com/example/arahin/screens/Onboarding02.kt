@@ -60,7 +60,7 @@ private fun OnboardingScaffold(
                 if (skip) {
                     // Skipping is a decision too: the intro is marked as seen and never shown again.
                     Text(
-                        "Skip", tabular(14), p.ink2,
+                        "Lewati", tabular(14), p.ink2,
                         Modifier.align(Alignment.CenterEnd)
                             .clickableNoIndication {
                                 state.finishOnboarding()
@@ -99,9 +99,9 @@ fun Onboarding02A(onNavigate: (String) -> Unit) {
     val p = LocalPalette.current
     OnboardingScaffold(
         step = 0,
-        title = "Plan your journey, your way.",
-        body = "Tell Arahin where you want to go and how you want to get there.",
-        cta = "Next",
+        title = "Rencanakan perjalananmu, dengan caramu.",
+        body = "Beri tahu Arahin tujuanmu dan cara kamu ingin sampai.",
+        cta = "Lanjut",
         ctaTarget = "02B",
         onNavigate = onNavigate,
     ) {
@@ -136,15 +136,15 @@ fun Onboarding02A(onNavigate: (String) -> Unit) {
     }
 }
 
-/** 02B — Onboarding 2 · Discover places along the way. */
+/** 02B — Onboarding 2 · Temukan tempat di sepanjang jalan. */
 @Composable
 fun Onboarding02B(onNavigate: (String) -> Unit) {
     val p = LocalPalette.current
     OnboardingScaffold(
         step = 1,
-        title = "Discover places along the way.",
-        body = "Find cafés, wisata, and useful places that fit naturally into your journey.",
-        cta = "Next",
+        title = "Temukan tempat di sepanjang jalan.",
+        body = "Cari kafe, wisata, dan tempat berguna yang pas dengan perjalananmu.",
+        cta = "Lanjut",
         ctaTarget = "02C",
         onNavigate = onNavigate,
     ) {
@@ -173,13 +173,13 @@ fun Onboarding02B(onNavigate: (String) -> Unit) {
                         Text("4.7", tabular(12, FontWeight.SemiBold))
                     }
                     Text("Society Coffee House", tabular(16, FontWeight.SemiBold), p.ink1, Modifier.padding(top = 6.dp))
-                    Text("+3 min detour · 1.8 km from route", tabular(13), p.ink2, Modifier.padding(top = 2.dp))
+                    Text("+3 menit memutar · 1,8 km dari rute", tabular(13), p.ink2, Modifier.padding(top = 2.dp))
                     Box(Modifier.fillMaxWidth().padding(top = 8.dp).height(1.dp).background(p.divider))
                     Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text("Fits your 4-hour schedule", tabular(12), p.metric, Modifier.weight(1f))
+                        Text("Cocok dengan jadwal 4 jam", tabular(12), p.metric, Modifier.weight(1f))
                         Box(
                             Modifier.clip(RoundedCornerShape(10.dp)).background(p.green).padding(horizontal = 12.dp, vertical = 6.dp),
-                        ) { Text("+ Stop", tabular(12, FontWeight.SemiBold), Color(0xFFFAFAF7)) }
+                        ) { Text("+ Titik", tabular(12, FontWeight.SemiBold), Color(0xFFFAFAF7)) }
                     }
                 }
             }
@@ -194,8 +194,8 @@ fun Onboarding02C(onNavigate: (String) -> Unit) {
     OnboardingScaffold(
         step = 2,
         skip = false,
-        title = "Let Arahin guide you there.",
-        body = "From planning to navigation, keep every journey in one place.",
+        title = "Biar Arahin antar kamu ke sana.",
+        body = "Dari rencana sampai navigasi, semua perjalanan di satu tempat.",
         cta = "Get Started",
         ctaTarget = "03",
         onNavigate = onNavigate,
@@ -207,7 +207,7 @@ fun Onboarding02C(onNavigate: (String) -> Unit) {
                     HSpace(14.dp)
                     Card(Modifier.weight(1f).height(58.dp)) {
                         Column(Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 9.dp)) {
-                            Text("Start", tabular(11), p.ink2)
+                            Text("Awal", tabular(11), p.ink2)
                             Text("Stasiun Purwokerto", tabular(14, FontWeight.SemiBold))
                         }
                     }
@@ -215,7 +215,7 @@ fun Onboarding02C(onNavigate: (String) -> Unit) {
                 Row(Modifier.padding(start = 6.dp)) {
                     Box(Modifier.size(2.dp, 26.dp).background(p.green))
                     HSpace(18.dp)
-                    Text("10 min · 2.9 km", tabular(11, FontWeight.SemiBold), p.metric, Modifier.align(Alignment.CenterVertically))
+                    Text("10 menit · 2,9 km", tabular(11, FontWeight.SemiBold), p.metric, Modifier.align(Alignment.CenterVertically))
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(12.dp).clip(RoundedCornerShape(6.dp)).background(Color.Transparent))
@@ -223,7 +223,7 @@ fun Onboarding02C(onNavigate: (String) -> Unit) {
                     Card(Modifier.weight(1f).height(58.dp)) {
                         Row(Modifier.fillMaxSize().padding(horizontal = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
-                                Text("Stop 1 · Café", tabular(11, FontWeight.SemiBold), p.metric)
+                                Text("Titik 1 · Café", tabular(11, FontWeight.SemiBold), p.metric)
                                 Text("Quattro Cafe Purwokerto", tabular(14, FontWeight.SemiBold), maxLines = 1, softWrap = false)
                             }
                             Text("45 min", tabular(11), p.ink2)
@@ -233,7 +233,7 @@ fun Onboarding02C(onNavigate: (String) -> Unit) {
                 Row(Modifier.padding(start = 6.dp)) {
                     Box(Modifier.size(2.dp, 26.dp).background(p.green))
                     HSpace(18.dp)
-                    Text("28 min · 16.5 km", tabular(11, FontWeight.SemiBold), p.metric, Modifier.align(Alignment.CenterVertically))
+                    Text("28 menit · 16,5 km", tabular(11, FontWeight.SemiBold), p.metric, Modifier.align(Alignment.CenterVertically))
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(14.dp).clip(RoundedCornerShape(7.dp)).background(p.green))

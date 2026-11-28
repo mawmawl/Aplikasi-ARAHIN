@@ -21,11 +21,11 @@ SCREENS = ["01", "02A", "02B", "02C", "03", "04", "05", "06", "07", "08", "09", 
            "12", "13", "14", "15", "16", "17", "18A", "18B", "18C", "19"]
 MARKERS = {
     "01": "ARAHIN", "02A": "Plan your journey", "02B": "Discover places", "02C": "Let Arahin guide",
-    "03": "Welcome to Arahin", "04": "Where are you going?", "05": "Places worth adding",
-    "06": "Rumah", "07": "Facilities", "08": "Start Navigation", "09": "End Navigation",
-    "10": "Journey Window", "11": "Your Trip Plan", "12": "penanda", "13": "Available Areas",
-    "14": "Favorites", "15": "YOUR ARAHIN", "16": "Trip History", "17": "NAVIGATION",
-    "18A": "offline", "18B": "No saved places", "18C": "No trip planned",
+    "03": "Selamat datang di Arahin", "04": "Mau ke mana?", "05": "Tempat yang layak disinggahi",
+    "06": "Rumah", "07": "Fasilitas", "08": "Mulai navigasi", "09": "Akhiri navigasi",
+    "10": "Rentang waktu", "11": "Rencana perjalananmu", "12": "OpenStreetMap", "13": "Area tersedia",
+    "14": "Favorit", "15": "ARAHIN KAMU", "16": "Riwayat perjalanan", "17": "PERJALANAN",
+    "18A": "offline", "18B": "Belum ada tempat tersimpan", "18C": "Belum ada rencana perjalanan",
     "19": "Prediksi Bahan Bakar",
 }
 # Our retired 132dp indicator: 132dp * (1080px / 411dp) ≈ 347 px, centred. The system gesture pill

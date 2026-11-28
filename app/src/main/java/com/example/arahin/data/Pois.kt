@@ -37,9 +37,10 @@ object Pois {
         coords = "7°18'54\"S 109°13'44\"E",
         sector = "Jl. Raya Baturraden · North Slope",
         elevation = "640 m ASL",
-        about = "Highland botanical and spring park located 18.4 km north of Purwokerto city center " +
-            "via Jl. Raya Baturraden. Open daily 07:00 – 17:00 with paved mountain access.",
-        facilities = listOf("Parking", "Toilet", "Food", "Prayer Room"),
+        about = "Taman botani dan pemandian air panas di dataran tinggi, 18,4 km di utara pusat " +
+            "Purwokerto lewat Jl. Raya Baturraden. Buka setiap hari 07.00–17.00, jalan menuju lokasi " +
+            "sudah beraspal.",
+        facilities = listOf("Parkir", "Toilet", "Makanan", "Mushola"),
     )
     val society = Poi(
         id = "society",
@@ -54,9 +55,9 @@ object Pois {
         coords = "7°25'19\"S 109°14'38\"E",
         sector = "Jl. Prof. Dr. Suharso · City Center",
         elevation = "84 m ASL",
-        about = "Specialty coffee roastery and quiet workspace along the main Purwokerto Timur arterial " +
-            "corridor with dedicated parking.",
-        facilities = listOf("Parking", "Toilet", "Food", "Wi-Fi"),
+        about = "Kedai sangrai kopi khusus dengan ruang kerja yang tenang di jalur utama Purwokerto " +
+            "Timur, tersedia parkir sendiri.",
+        facilities = listOf("Parkir", "Toilet", "Makanan", "Wi-Fi"),
     )
     val menara = Poi(
         id = "menara",
@@ -88,9 +89,9 @@ object Pois {
         coords = "7°25'28\"S 109°14'12\"E",
         sector = "Pungkuran · Alun-Alun East",
         elevation = "82 m ASL",
-        about = "Spacious dining and coffee stop near Alun-Alun Purwokerto with direct access to " +
-            "Stasiun Purwokerto and main north-south corridors.",
-        facilities = listOf("Parking", "Toilet", "Food", "Prayer Room"),
+        about = "Tempat makan dan kopi yang lapang dekat Alun-Alun Purwokerto, mudah dicapai dari " +
+            "Stasiun Purwokerto dan jalur utara–selatan.",
+        facilities = listOf("Parkir", "Toilet", "Makanan", "Mushola"),
     )
     val stasiun = Poi(
         id = "stasiun",
@@ -139,9 +140,8 @@ object Pois {
         coords = "7°19'45\"S 109°13'40\"E",
         sector = "Mid-Slope Corridor · Baturraden",
         elevation = "490 m ASL",
-        about = "Open-air hillside coffee stop positioned right along the main Purwokerto–Baturraden " +
-            "ascent road.",
-        facilities = listOf("Parking", "Toilet", "Food"),
+        about = "Kedai kopi terbuka di lereng bukit, tepat di jalur pendakian Purwokerto–Baturraden.",
+        facilities = listOf("Parkir", "Toilet", "Makanan"),
     )
     val terminal = Poi(
         id = "terminalbaturraden",
@@ -156,9 +156,9 @@ object Pois {
         coords = "7°19'08\"S 109°13'46\"E",
         sector = "Baturraden Transport Hub",
         elevation = "595 m ASL",
-        about = "Public transport terminal and shuttle transfer point serving the Baturraden " +
-            "highland corridor.",
-        facilities = listOf("Parking", "Toilet", "Prayer Room"),
+        about = "Terminal angkutan umum dan titik ganti angkutan menuju kawasan dataran tinggi " +
+            "Baturraden.",
+        facilities = listOf("Parkir", "Toilet", "Mushola"),
     )
 
     val all = listOf(baturraden, society, menara, quattro, stasiun, kebunraya, kopikeprok, terminal)
@@ -183,7 +183,7 @@ val OfflineAreas = listOf(
 )
 
 val AiSuggestions = listOf(
-    "Plan a 4-hour trip around Purwokerto",
-    "I'm at Stasiun Purwokerto. Find a café and one nearby attraction.",
-    "Create a route with three stops.",
+    "Susun perjalanan 4 jam di Purwokerto",
+    "Saya di Stasiun Purwokerto. Carikan satu kafe dan satu tempat wisata terdekat.",
+    "Buat rute dengan tiga tempat singgah.",
 )

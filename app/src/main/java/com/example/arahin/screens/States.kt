@@ -58,9 +58,9 @@ private fun EmptyState(
 @Composable
 fun OfflineState18A(onNavigate: (String) -> Unit) = EmptyState(
     icon = "cloudOff",
-    title = "You're offline",
-    body = "Your downloaded maps are still available.",
-    cta = "Open Offline Maps",
+    title = "Kamu sedang offline",
+    body = "Peta yang sudah diunduh masih bisa dipakai.",
+    cta = "Buka peta offline",
     target = "13",
     onNavigate = onNavigate,
 )
@@ -69,9 +69,9 @@ fun OfflineState18A(onNavigate: (String) -> Unit) = EmptyState(
 @Composable
 fun EmptyFavorites18B(onNavigate: (String) -> Unit) = EmptyState(
     icon = "bookmark",
-    title = "No saved places yet",
-    body = "Save places you want to visit or add to a future journey.",
-    cta = "Explore Places",
+    title = "Belum ada tempat tersimpan",
+    body = "Simpan tempat yang ingin dikunjungi atau dimasukkan ke perjalanan berikutnya.",
+    cta = "Jelajahi tempat",
     target = "05",
     onNavigate = onNavigate,
 )
@@ -80,9 +80,9 @@ fun EmptyFavorites18B(onNavigate: (String) -> Unit) = EmptyState(
 @Composable
 fun EmptyTripPlan18C(onNavigate: (String) -> Unit) = EmptyState(
     icon = "route",
-    title = "No trip planned yet",
-    body = "Let Arahin help you build your next journey.",
-    cta = "Plan with AI",
+    title = "Belum ada rencana perjalanan",
+    body = "Biar Arahin bantu susun perjalanan berikutnya.",
+    cta = "Rencanakan dengan AI",
     target = "10",
     onNavigate = onNavigate,
 )

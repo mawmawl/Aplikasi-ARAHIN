@@ -19,13 +19,18 @@ import kotlinx.coroutines.withContext
  * One instance lives at the top of the app (see `ArahinApp`), is read through [LocalArahinState], and
  * is saved to [android.content.SharedPreferences] so a relaunch keeps the user's choices.
  */
+/** Filter chips, in the order they appear. Kept here so a stored value can be validated on restore. */
+private val EXPLORE_FILTERS = listOf("Sekitar", "Populer", "Café", "Wisata")
+private val FAV_FILTERS = listOf("Semua", "Café", "Wisata", "Rute tersimpan")
+private val RESULT_FILTERS = listOf("Semua", "Café", "Wisata", "Tersimpan")
+
 class ArahinState {
     // 04 Home / 05 Explore / 12 Map / 14 Favorites filter chips
-    var corridor by mutableStateOf("All")
-    var exploreFilter by mutableStateOf("Nearby")
-    var mapFilter by mutableStateOf("All")
-    var favFilter by mutableStateOf("All")
-    var resultFilter by mutableStateOf("All")
+    var corridor by mutableStateOf("Semua")
+    var exploreFilter by mutableStateOf(EXPLORE_FILTERS.first())
+    var mapFilter by mutableStateOf("Semua")
+    var favFilter by mutableStateOf(FAV_FILTERS.first())
+    var resultFilter by mutableStateOf(RESULT_FILTERS.first())
 
     // 06 search — starts with the board's example query so the screen reads like the design
     var query by mutableStateOf("Baturaden")
@@ -38,10 +43,10 @@ class ArahinState {
     var gpsOn by mutableStateOf(true)
 
     // 08 route preview: which travel mode is selected
-    var routeMode by mutableStateOf("Car")
+    var routeMode by mutableStateOf("Mobil")
 
     // 10 planner
-    var plannerWindow by mutableStateOf("Half-day")
+    var plannerWindow by mutableStateOf("Setengah hari")
     var plannerStops by mutableStateOf(3)
     var plannerPrompt by mutableStateOf("Coffee & viewpoints")
 
@@ -72,7 +77,7 @@ class ArahinState {
     var routePreference by mutableStateOf("Fastest")
     var transportMode by mutableStateOf("Car")
     var locationAccuracy by mutableStateOf("High")
-    var language by mutableStateOf("English")
+    var language by mutableStateOf("Indonesia")
 
     // 03 login / register — the form starts empty because the database decides what is valid
     var email by mutableStateOf("")
@@ -247,10 +252,16 @@ class ArahinState {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         corridor = prefs.getString("corridor", corridor) ?: corridor
         exploreFilter = prefs.getString("exploreFilter", exploreFilter) ?: exploreFilter
+        // Values stored by an older build are English ("Nearby"); fall back instead of showing nothing.
+        if (exploreFilter !in EXPLORE_FILTERS) exploreFilter = EXPLORE_FILTERS.first()
         mapFilter = prefs.getString("mapFilter", mapFilter) ?: mapFilter
         favFilter = prefs.getString("favFilter", favFilter) ?: favFilter
+        if (favFilter !in FAV_FILTERS) favFilter = FAV_FILTERS.first()
         resultFilter = prefs.getString("resultFilter", resultFilter) ?: resultFilter
+        if (resultFilter !in RESULT_FILTERS) resultFilter = RESULT_FILTERS.first()
         routeMode = prefs.getString("routeMode", routeMode) ?: routeMode
+        // Older builds stored "Car"/"Motorcycle"/"Walking"/"Transit"; keep only the two real modes.
+        if (routeMode !in setOf("Mobil", "Jalan kaki")) routeMode = "Mobil"
         plannerWindow = prefs.getString("plannerWindow", plannerWindow) ?: plannerWindow
         plannerStops = prefs.getInt("plannerStops", plannerStops)
         plannerPrompt = prefs.getString("plannerPrompt", plannerPrompt) ?: plannerPrompt

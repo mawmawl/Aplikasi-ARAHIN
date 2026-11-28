@@ -50,7 +50,7 @@ import com.example.arahin.design.WhiteTile
 import com.example.arahin.design.GradientBackdrop
 import com.example.arahin.design.tabular
 
-/** 10 — AI Mobility Planner. */
+/** 10 — Perencana Perjalanan AI. */
 @Composable
 fun AiPlanner10(onNavigate: (String) -> Unit) {
     val p = LocalPalette.current
@@ -61,8 +61,8 @@ fun AiPlanner10(onNavigate: (String) -> Unit) {
         onNavigate = onNavigate,
     ) {
         Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
-            Text("AI Mobility Planner", Ts.h1)
-            Text("Tell Arahin how you want to make your journey.", Ts.secondary, p.ink2, Modifier.padding(top = 4.dp))
+            Text("Perencana Perjalanan AI", Ts.h1)
+            Text("Beri tahu Arahin bagaimana kamu ingin bepergian.", Ts.secondary, p.ink2, Modifier.padding(top = 4.dp))
             Glass(Modifier.fillMaxWidth().padding(top = 16.dp).height(146.dp), shape = RoundedCornerShape(22.dp)) {
                 Row(Modifier.fillMaxSize().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(110.dp), contentAlignment = Alignment.Center) {
@@ -86,15 +86,15 @@ fun AiPlanner10(onNavigate: (String) -> Unit) {
                             contentAlignment = Alignment.Center,
                         ) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text("Budget", tabular(10), Color(0xFF737A73))
-                                Text("4h 00m", tabular(17, FontWeight.Bold), Color(0xFF202420))
+                                Text("Waktu", tabular(10), Color(0xFF737A73))
+                                Text("4 jam 00 menit", tabular(17, FontWeight.Bold), Color(0xFF202420))
                             }
                         }
                     }
                     HSpace(16.dp)
                     Column(Modifier.weight(1f)) {
-                        Text("Journey Window", tabular(13, FontWeight.SemiBold))
-                        Text("13:00 to 17:00 · Purwokerto", tabular(11), p.ink2)
+                        Text("Rentang waktu", tabular(13, FontWeight.SemiBold))
+                        Text("13.00–17.00 · Purwokerto", tabular(11), p.ink2)
                         Row(Modifier.padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                             Box(
                                 Modifier.size(36.dp).clip(RoundedCornerShape(18.dp)).background(p.whiteTile)
@@ -108,7 +108,7 @@ fun AiPlanner10(onNavigate: (String) -> Unit) {
                                 contentAlignment = Alignment.Center,
                             ) { VIcon("plus", 16.dp, Color(0xFF202420), 1.9f) }
                             HSpace(14.dp)
-                            Text("${state.plannerStops} stops", tabular(11, FontWeight.SemiBold), p.metric)
+                            Text("${state.plannerStops} titik", tabular(11, FontWeight.SemiBold), p.metric)
                         }
                     }
                 }
@@ -116,12 +116,12 @@ fun AiPlanner10(onNavigate: (String) -> Unit) {
             Glass(Modifier.fillMaxWidth().padding(top = 16.dp).height(172.dp), shape = RoundedCornerShape(22.dp)) {
                 Column(Modifier.fillMaxSize().padding(16.dp)) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                        Text("What do you want to do today?", tabular(13, FontWeight.SemiBold), p.metric, Modifier.weight(1f))
+                        Text("Mau ke mana hari ini?", tabular(13, FontWeight.SemiBold), p.metric, Modifier.weight(1f))
                         Text("Purwokerto", tabular(11), p.ink2)
                     }
                     Card(Modifier.fillMaxWidth().padding(top = 12.dp).height(74.dp), shape = RoundedCornerShape(14.dp)) {
                         Text(
-                            "Tell me your starting point, stops you prefer, and available time...",
+                            "Tulis titik awal, tempat yang ingin disinggahi, dan waktu yang tersedia...",
                             tabular(14, lineHeight = 1.45f), p.ink2,
                             Modifier.padding(12.dp),
                         )
@@ -130,13 +130,13 @@ fun AiPlanner10(onNavigate: (String) -> Unit) {
                         Box(
                             Modifier.clip(RoundedCornerShape(10.dp)).background(p.sub)
                                 .padding(horizontal = 10.dp, vertical = 6.dp),
-                        ) { Text("Start: Stasiun Purwokerto", tabular(11), p.ink2) }
+                        ) { Text("Awal: Stasiun Purwokerto", tabular(11), p.ink2) }
                         Grow()
-                        PrimaryButton("Generate Plan", Modifier.size(140.dp, 34.dp), height = 34.dp, fontSize = 13, shape = RoundedCornerShape(12.dp)) { onNavigate("11") }
+                        PrimaryButton("Buat rencana", Modifier.size(140.dp, 34.dp), height = 34.dp, fontSize = 13, shape = RoundedCornerShape(12.dp)) { onNavigate("11") }
                     }
                 }
             }
-            Text("Suggested mobility prompts", tabular(13, FontWeight.SemiBold), p.ink2, Modifier.padding(top = 16.dp, bottom = 10.dp))
+            Text("Contoh permintaan", tabular(13, FontWeight.SemiBold), p.ink2, Modifier.padding(top = 16.dp, bottom = 10.dp))
             AiSuggestions.forEach { prompt ->
                 val picked = state.plannerPrompt == prompt
                 Card(
@@ -175,10 +175,10 @@ fun TripPlan11(onNavigate: (String) -> Unit) {
                 Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     CircleGlassButton("back", 36.dp, 18.dp) { onNavigate("10") }
                     HSpace(12.dp)
-                    Text("Your Trip Plan", Ts.h2, p.ink1, Modifier.weight(1f))
+                    Text("Rencana perjalananmu", Ts.h2, p.ink1, Modifier.weight(1f))
                     Box(Modifier.clickable { state.tripSaved = !state.tripSaved }) {
                         Text(
-                            if (state.tripSaved) "Saved" else "Save",
+                            if (state.tripSaved) "Tersimpan" else "Simpan",
                             tabular(13, FontWeight.SemiBold),
                             if (state.tripSaved) p.green else p.metric,
                         )
@@ -186,7 +186,7 @@ fun TripPlan11(onNavigate: (String) -> Unit) {
                 }
                 ForestTile(Modifier.fillMaxWidth().padding(top = 16.dp).height(84.dp)) {
                     Column(Modifier.fillMaxSize().padding(16.dp)) {
-                        Text("Purwokerto Half-Day Journey", tabular(18, FontWeight.Bold), Color(0xFFFAFAF7))
+                        Text("Setengah hari di Purwokerto", tabular(18, FontWeight.Bold), Color(0xFFFAFAF7))
                         Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             listOf("4h 15m", "3 stops", "12.6 km").forEach { chip ->
                                 Box(
@@ -200,7 +200,7 @@ fun TripPlan11(onNavigate: (String) -> Unit) {
                 Row(Modifier.padding(top = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(14.dp).clip(RoundedCornerShape(7.dp)).background(p.green))
                     HSpace(12.dp)
-                    Text("START · Stasiun Purwokerto", tabular(13, FontWeight.Bold))
+                    Text("AWAL · Stasiun Purwokerto", tabular(13, FontWeight.Bold))
                 }
                 TripStops.forEach { stop ->
                     Row(Modifier.padding(top = 10.dp)) {
@@ -220,12 +220,12 @@ fun TripPlan11(onNavigate: (String) -> Unit) {
                                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                         Badge(stop.poi.category)
                                         Grow()
-                                        Text("Stay ~${stop.stay}", tabular(11), p.ink2)
+                                        Text("Singgah ~${stop.stay}", tabular(11), p.ink2)
                                     }
                                     Text(stop.poi.name, tabular(15, FontWeight.SemiBold), p.ink1, Modifier.padding(top = 4.dp))
                                     Row(Modifier.fillMaxWidth().padding(top = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                                         Text("${stop.poi.distance} · ${stop.poi.duration}", tabular(12), p.ink2, Modifier.weight(1f))
-                                        Text("Navigate", tabular(11, FontWeight.SemiBold), p.metric)
+                                        Text("Navigasi", tabular(11, FontWeight.SemiBold), p.metric)
                                     }
                                 }
                             }
@@ -238,7 +238,7 @@ fun TripPlan11(onNavigate: (String) -> Unit) {
                             .androidxBorder(p.green),
                     )
                     HSpace(12.dp)
-                    Text("RETURN · Stasiun Purwokerto", tabular(13, FontWeight.Bold))
+                    Text("KEMBALI · Stasiun Purwokerto", tabular(13, FontWeight.Bold))
                 }
             }
             GlassSheet(
@@ -251,8 +251,8 @@ fun TripPlan11(onNavigate: (String) -> Unit) {
                         Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp),
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        SecondaryButton("Edit Plan", Modifier.weight(1f), height = 48.dp, fontSize = 14) { onNavigate("10") }
-                        PrimaryButton("Start Trip", Modifier.weight(1.2f), height = 48.dp) { onNavigate("09") }
+                        SecondaryButton("Ubah rencana", Modifier.weight(1f), height = 48.dp, fontSize = 14) { onNavigate("10") }
+                        PrimaryButton("Mulai perjalanan", Modifier.weight(1.2f), height = 48.dp) { onNavigate("09") }
                     }
                     HomeIndicator()
                 }

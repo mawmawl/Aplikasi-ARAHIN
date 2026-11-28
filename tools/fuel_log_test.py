@@ -120,10 +120,10 @@ def register_account():
     sh(["shell", "pm", "clear", PKG])
     time.sleep(1.5)
     launch("03", wait=13)
-    screen = wait_for(["Welcome to Arahin", "Skip"], timeout=30)
+    screen = wait_for(["Selamat datang di Arahin", "Lewati"], timeout=30)
     if any("skip" in t.lower() for t in screen):
-        tap_text(screen, "Skip")
-        screen = wait_for(["Welcome to Arahin"], timeout=25)
+        tap_text(screen, "Lewati")
+        screen = wait_for(["Selamat datang di Arahin"], timeout=25)
     tap_text(screen, "Daftar sekarang")
     form = wait_for(["Kendaraan"], timeout=25)
     fields = {}
@@ -137,8 +137,8 @@ def register_account():
     tap(*fields["email"]); sh(["shell", "input", "text", EMAIL]); time.sleep(0.9)
     tap(*fields["password"]); sh(["shell", "input", "text", PASSWORD]); time.sleep(0.9)
     tap_scrolling("Daftar")
-    home = wait_for(["Where are you going"], timeout=30)
-    return any("Where are you going" in t for t in home)
+    home = wait_for(["Mau ke mana"], timeout=30)
+    return any("Mau ke mana" in t for t in home)
 
 
 def db_rows():

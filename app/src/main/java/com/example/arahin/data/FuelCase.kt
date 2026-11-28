@@ -168,6 +168,6 @@ object FuelCase {
 /**
  * Resolves any destination the app can navigate to: the searchable catalogue first (so a search
  * result wins), then the fuel-case places. Screen 08/09 use this instead of `Places.byId`, which
- * would send a "go to the nearest SPBU" tap to Baturraden.
+ * would send a "ke SPBU terdekat" tap to Baturraden.
  */
 fun placeById(id: String?): Poi? = Places.byId(id) ?: FuelCase.byId(id)

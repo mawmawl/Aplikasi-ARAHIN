@@ -93,7 +93,7 @@ fun Home04(onNavigate: (String) -> Unit) {
                         },
                         Ts.secondary, p.ink2,
                     )
-                    Text("Where are you going?", Ts.h1)
+                    Text("Mau ke mana?", Ts.h1)
                 }
                 Glass(
                     Modifier.fillMaxWidth().height(58.dp).clickable { onNavigate("06") },
@@ -105,7 +105,7 @@ fun Home04(onNavigate: (String) -> Unit) {
                     ) {
                         com.example.arahin.design.VIcon("search", 20.dp, p.metric, 1.7f)
                         HSpace(14.dp)
-                        Text("Search destination", Ts.body, p.ink2, Modifier.weight(1f))
+                        Text("Cari tujuan", Ts.body, p.ink2, Modifier.weight(1f))
                         Box(
                             Modifier.size(34.dp).clip(RoundedCornerShape(11.dp)).background(p.badge),
                             contentAlignment = Alignment.Center,
@@ -123,7 +123,7 @@ fun Home04(onNavigate: (String) -> Unit) {
                             com.example.arahin.design.VIcon("plus", 18.dp, p.ink1)
                         }
                     }
-                    listOf("All", "Purwokerto", "Baturraden").forEach { corridor ->
+                    listOf("Semua", "Purwokerto", "Baturraden").forEach { corridor ->
                         PillChip(
                             corridor,
                             active = state.corridor == corridor,
@@ -201,21 +201,21 @@ fun Home04(onNavigate: (String) -> Unit) {
                             Box(
                                 Modifier.clip(RoundedCornerShape(7.dp)).background(Color(0x29FAFAF7))
                                     .padding(horizontal = 8.dp, vertical = 3.dp),
-                            ) { Text("AI PLANNER", tabular(10, FontWeight.SemiBold), Color(0xFFE5EBDD)) }
+                            ) { Text("PERENCANA AI", tabular(10, FontWeight.SemiBold), Color(0xFFE5EBDD)) }
                             Grow()
                             com.example.arahin.design.VIcon("arrowRight", 15.dp, Color(0xFFE5EBDD))
                         }
                         Grow()
-                        Text("Plan a journey with Arahin", tabular(16, FontWeight.Bold, 1.28f), Color(0xFFFAFAF7))
+                        Text("Susun perjalanan dengan Arahin", tabular(16, FontWeight.Bold, 1.28f), Color(0xFFFAFAF7))
                         VSpace(4.dp)
-                        Text("Multi-stop routes & time budgets", tabular(11), Color(0xFFE5EBDD))
+                        Text("Rute multi-titik & anggaran waktu", tabular(11), Color(0xFFE5EBDD))
                     }
                 }
                 WhiteTile(Modifier.weight(1f).fillMaxSize()) {
                     Column(Modifier.fillMaxSize().padding(14.dp)) {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
                             Column(Modifier.weight(1f)) {
-                                Text("Your location", tabular(12), Color(0xFF737A73))
+                                Text("Lokasimu", tabular(12), Color(0xFF737A73))
                                 Text("Purwokerto", tabular(19, FontWeight.Bold), Color(0xFF202420))
                             }
                             Box(Modifier.padding(top = 6.dp).size(10.dp).clip(RoundedCornerShape(5.dp)).background(p.green))
@@ -255,7 +255,7 @@ fun Home04(onNavigate: (String) -> Unit) {
                             contentAlignment = Alignment.Center,
                         ) { com.example.arahin.design.VIcon("offline", 18.dp, p.ink1) }
                         Grow()
-                        Text("Offline Map", tabular(15, FontWeight.Bold))
+                        Text("Peta offline", tabular(15, FontWeight.Bold))
                         Text("Banyumas · siap offline", tabular(12), p.ink2)
                     }
                 }
@@ -292,7 +292,7 @@ fun Home04(onNavigate: (String) -> Unit) {
                             }
                         }
                         Grow()
-                        Text("Next Route", tabular(12, FontWeight.SemiBold))
+                        Text("Rute berikutnya", tabular(12, FontWeight.SemiBold))
                         Text("Baturraden · 32 min", tabular(10), p.ink2)
                     }
                 }
@@ -301,9 +301,9 @@ fun Home04(onNavigate: (String) -> Unit) {
             // quick actions
             Row(Modifier.fillMaxWidth().height(72.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 listOf(
-                    Triple("navigate", "Navigate", "08"),
-                    Triple("route", "Plan Trip", "10"),
-                    Triple("compass", "Explore", "05"),
+                    Triple("navigate", "Navigasi", "08"),
+                    Triple("route", "Susun rencana", "10"),
+                    Triple("compass", "Jelajah", "05"),
                     Triple("offline", "Offline", "13"),
                 ).forEach { (icon, label, target) ->
                     Glass(

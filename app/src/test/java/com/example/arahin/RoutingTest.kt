@@ -4,6 +4,7 @@ import com.example.arahin.data.PURWOKERTO
 import com.example.arahin.data.Routing
 import com.example.arahin.data.latLng
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -24,11 +25,26 @@ class RoutingTest {
     }
 
     @Test
-    fun `travel modes map to OSRM profiles`() {
-        assertEquals("driving", Routing.profileFor("Car"))
-        assertEquals("foot", Routing.profileFor("Walking"))
-        assertEquals("driving", Routing.profileFor("Transit"))
+    fun `every mode asks the router for the road route`() {
+        // The public OSRM server only serves the car profile: asking for "foot" fails, so walking is
+        // estimated locally instead of being requested and silently falling back.
+        assertEquals("driving", Routing.profileFor("Mobil"))
+        assertEquals("driving", Routing.profileFor("Jalan kaki"))
         assertEquals("driving", Routing.profileFor("anything else"))
+        assertTrue(Routing.isEstimatedTime("Jalan kaki"))
+        assertFalse(Routing.isEstimatedTime("Mobil"))
+    }
+
+    @Test
+    fun `walking time is computed from the distance, slower than driving`() {
+        // 4,5 km/jam: 4.500 m takes one hour, 9.000 m takes two.
+        assertEquals(3600.0, Routing.walkDurationSeconds(4500.0), 1.0)
+        assertEquals(7200.0, Routing.walkDurationSeconds(9000.0), 1.0)
+        assertEquals(0.0, Routing.walkDurationSeconds(0.0), 1e-9)
+        // 9 km on foot (2 jam) versus the driving fallback for the same leg (~17 min).
+        val drive = Routing.fallback(PURWOKERTO, baturraden, "Mobil")
+        val walkSeconds = Routing.walkDurationSeconds(drive.distanceMeters)
+        assertTrue("jalan kaki harus lebih lama dari mobil", walkSeconds > drive.durationSeconds)
     }
 
     @Test
@@ -74,10 +90,10 @@ class RoutingTest {
         val metres = Routing.haversine(PURWOKERTO, baturraden)
         assertTrue("expected ~8.8 km, got $metres", metres in 8_200.0..9_400.0)
 
-        val walk = Routing.fallback(PURWOKERTO, baturraden, "Walking")
-        val drive = Routing.fallback(PURWOKERTO, baturraden, "Car")
-        assertTrue("walking must be slower than driving", walk.durationSeconds > drive.durationSeconds)
-        assertTrue("fallback distance must exceed the straight line", walk.distanceMeters > metres)
+        val walk = Routing.fallback(PURWOKERTO, baturraden, "Jalan kaki")
+        val drive = Routing.fallback(PURWOKERTO, baturraden, "Mobil")
+        assertTrue("jalan kaki harus lebih lama", walk.durationSeconds > drive.durationSeconds)
+        assertTrue("jarak perkiraan harus lebih panjang dari garis lurus", walk.distanceMeters > metres)
     }
 
     @Test

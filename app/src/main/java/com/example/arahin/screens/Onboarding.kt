@@ -91,7 +91,7 @@ fun Splash01(onNavigate: (String) -> Unit) {
                         Text("ARAHIN", Ts.display, p.ink1)
                     }
                     Text(
-                        "Smart Mobility & Navigation for Purwokerto",
+                        "Navigasi & mobilitas Purwokerto",
                         Ts.secondary, p.ink2,
                         Modifier.padding(top = 18.dp),
                     )
@@ -103,7 +103,7 @@ fun Splash01(onNavigate: (String) -> Unit) {
                     Box(Modifier.size(40.dp, 3.dp).clip(RoundedCornerShape(2.dp)).background(p.divider)) {
                         Box(Modifier.size(27.dp, 3.dp).clip(RoundedCornerShape(2.dp)).background(p.green))
                     }
-                    Text("Tap anywhere to continue", Ts.caption, p.ink2, Modifier.padding(top = 10.dp))
+                    Text("Ketuk di mana saja untuk lanjut", Ts.caption, p.ink2, Modifier.padding(top = 10.dp))
                 }
                 HomeIndicator()
             }
@@ -132,9 +132,9 @@ fun Login03(onNavigate: (String) -> Unit) {
                     ArahinLockup(markSize = 30.dp, textStyle = tabular(22, FontWeight.Bold))
                 }
                 Column(Modifier.padding(top = 14.dp)) {
-                    Text("Welcome to Arahin", Ts.h1)
+                    Text("Selamat datang di Arahin", Ts.h1)
                     Text(
-                        "Your smarter way to move around Purwokerto.",
+                        "Cara lebih cerdas berkendara di Purwokerto.",
                         Ts.body, p.ink2, Modifier.padding(top = 8.dp),
                     )
                 }
@@ -224,7 +224,7 @@ fun Login03(onNavigate: (String) -> Unit) {
                     Text("or", tabular(12), p.ink2, Modifier.padding(horizontal = 12.dp))
                     Box(Modifier.weight(1f).height(1.dp).background(p.divider))
                 }
-                SecondaryButton("Continue with Google", Modifier.fillMaxWidth()) { onNavigate("04") }
+                SecondaryButton("Lanjutkan dengan Google", Modifier.fillMaxWidth()) { onNavigate("04") }
                 com.example.arahin.design.VSpace(6.dp)
             }
 

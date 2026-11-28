@@ -330,7 +330,7 @@ def main():
     if cta is None:
         cta = tap_text(scroll(700), "Rute ke SPBU terdekat")
     if cta:
-        routed = wait_for(["End Navigation", "Start Navigation", "Rute nyata"], timeout=30)
+        routed = wait_for(["Akhiri navigasi", "Mulai navigasi", "Rute nyata"], timeout=30)
         station_on_route = next((t for t in routed if t.startswith("SPBU")), None)
         check(
             "the reroute opens screen 08 for that station",
@@ -390,7 +390,7 @@ def main():
 
     # --------------------------------------------- 7. the registration form carries the vehicle
     launch("03")
-    login = wait_for(["Welcome to Arahin"], timeout=30)
+    login = wait_for(["Selamat datang di Arahin"], timeout=30)
     tap_text(login, "Daftar sekarang")
     form = wait_for([VEHICLE, "Kendaraan"], timeout=25)
     check(

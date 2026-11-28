@@ -41,7 +41,7 @@ def launch(screen):
     wait_for_marker(screen)
 
 
-SCREEN_MARKERS = {'01': 'ARAHIN', '02A': 'Plan your journey', '02B': 'Discover places', '02C': 'Let Arahin guide', '03': 'Welcome to Arahin', '04': 'Where are you going', '05': 'Places worth adding', '06': 'Rumah', '07': 'Facilities', '08': 'Fastest corridor', '09': 'End Navigation', '10': 'Journey Window', '11': 'Your Trip Plan', '12': 'Telusuri di sini', '13': 'Available Areas', '14': 'Favorites', '15': 'YOUR ARAHIN', '16': 'Trip History', '17': 'NAVIGATION', '18A': 'offline', '18B': 'No saved places', '18C': 'No trip planned'}
+SCREEN_MARKERS = {'01': 'ARAHIN', '02A': 'Plan your journey', '02B': 'Discover places', '02C': 'Let Arahin guide', '03': 'Selamat datang di Arahin', '04': 'Mau ke mana', '05': 'Tempat yang layak disinggahi', '06': 'Rumah', '07': 'Facilities', '08': 'Fastest corridor', '09': 'Akhiri navigasi', '10': 'Journey Window', '11': 'Rencana perjalananmu', '12': 'Telusuri di sini', '13': 'Available Areas', '14': 'Favorites', '15': 'YOUR ARAHIN', '16': 'Riwayat perjalanan', '17': 'NAVIGATION', '18A': 'offline', '18B': 'Belum ada tempat tersimpan', '18C': 'No trip planned'}
 
 
 def wait_for_marker(screen, timeout=25.0):

@@ -97,8 +97,8 @@ fun Map12(onNavigate: (String) -> Unit) {
         com.example.arahin.data.FuelCase.selectable.mapNotNull { poi ->
             val coords = poi.latLng() ?: return@mapNotNull null
             val keep = when (state.mapFilter) {
-                "All" -> true
-                "Saved" -> state.favorites.contains(poi.id)
+                "Semua" -> true
+                "Tersimpan" -> state.favorites.contains(poi.id)
                 else -> poi.category.equals(state.mapFilter, ignoreCase = true)
             }
             if (!keep) null
@@ -149,7 +149,7 @@ fun Map12(onNavigate: (String) -> Unit) {
                     }
                 }
                 Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("All", "Café", "Wisata", "Saved").forEach { filter ->
+                    listOf("Semua", "Café", "Wisata", "Tersimpan").forEach { filter ->
                         PillChip(
                             filter,
                             active = state.mapFilter == filter,
@@ -216,7 +216,7 @@ fun Map12(onNavigate: (String) -> Unit) {
                         if (chosen == null) {
                             Column {
                                 Text("Jelajahi peta", tabular(16, FontWeight.SemiBold))
-                                Text("Purwokerto & Banyumas · Offline Ready", tabular(12), p.ink2)
+                                Text("Purwokerto & Banyumas · siap offline", tabular(12), p.ink2)
                             }
                             PrimaryButton(
                                 "Rute Terdekat", Modifier.align(Alignment.CenterEnd).size(120.dp, 36.dp),
@@ -301,14 +301,14 @@ fun OfflineMaps13(onNavigate: (String) -> Unit) {
                 Box(
                     Modifier.clip(RoundedCornerShape(13.dp)).background(p.badge)
                         .padding(horizontal = 12.dp, vertical = 5.dp),
-                ) { Text("Offline Ready", tabular(12, FontWeight.SemiBold), p.badgeInk) }
+                ) { Text("Siap offline", tabular(12, FontWeight.SemiBold), p.badgeInk) }
             }
-            Text("Offline Maps", Ts.h1, p.ink1, Modifier.padding(top = 14.dp))
+            Text("Peta offline", Ts.h1, p.ink1, Modifier.padding(top = 14.dp))
             Text(
-                "Keep essential map information available when your connection is limited.",
+                "Simpan informasi peta penting saat koneksi terbatas.",
                 Ts.secondary, p.ink2, Modifier.padding(top = 4.dp),
             )
-            Text("Downloaded Maps", tabular(16, FontWeight.SemiBold), p.ink1, Modifier.padding(top = 18.dp, bottom = 10.dp))
+            Text("Peta tersimpan", tabular(16, FontWeight.SemiBold), p.ink1, Modifier.padding(top = 18.dp, bottom = 10.dp))
             ForestTile(Modifier.fillMaxWidth().height(134.dp)) {
                 Column(Modifier.fillMaxSize().padding(16.dp)) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
@@ -319,23 +319,23 @@ fun OfflineMaps13(onNavigate: (String) -> Unit) {
                         Box(
                             Modifier.clip(RoundedCornerShape(8.dp)).background(Color(0xFFFAFAF7))
                                 .padding(horizontal = 10.dp, vertical = 4.dp),
-                        ) { Text("Available Offline", tabular(11, FontWeight.SemiBold), Color(0xFF294936)) }
+                        ) { Text("Tersedia offline", tabular(11, FontWeight.SemiBold), Color(0xFF294936)) }
                     }
                     Row(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Box(
                             Modifier.weight(1f).height(38.dp).clickable { onNavigate("12") }
                                 .clip(RoundedCornerShape(12.dp)).background(Color(0xFFFAFAF7)),
                             contentAlignment = Alignment.Center,
-                        ) { Text("Open", tabular(13, FontWeight.SemiBold), Color(0xFF294936)) }
+                        ) { Text("Buka", tabular(13, FontWeight.SemiBold), Color(0xFF294936)) }
                         Box(
                             Modifier.weight(1f).height(38.dp).clickable { state.offlineDownloaded = false }
                                 .clip(RoundedCornerShape(12.dp)).background(Color(0x29FAFAF7)),
                             contentAlignment = Alignment.Center,
-                        ) { Text("Delete", tabular(13, FontWeight.SemiBold), Color(0xFFFAFAF7)) }
+                        ) { Text("Hapus", tabular(13, FontWeight.SemiBold), Color(0xFFFAFAF7)) }
                     }
                     if (!state.offlineDownloaded) {
                         Text(
-                            "Deleted — download it again from Available Areas",
+                            "Dihapus — unduh lagi dari Area tersedia",
                             tabular(11), Color(0xFFE5EBDD), Modifier.padding(top = 8.dp),
                         )
                     }
@@ -343,7 +343,7 @@ fun OfflineMaps13(onNavigate: (String) -> Unit) {
                     }
                 }
             }
-            Text("Available Areas", tabular(16, FontWeight.SemiBold), p.ink1, Modifier.padding(top = 18.dp, bottom = 10.dp))
+            Text("Area tersedia", tabular(16, FontWeight.SemiBold), p.ink1, Modifier.padding(top = 18.dp, bottom = 10.dp))
             OfflineAreas.forEach { area ->
                 var progress by remember { mutableStateOf(area.progress?.toFloat()) }
                 LaunchedEffect(progress) {
@@ -364,7 +364,7 @@ fun OfflineMaps13(onNavigate: (String) -> Unit) {
                         if (progress != null) {
                             Column {
                                 Row(Modifier.fillMaxWidth()) {
-                                    Text("Downloading offline package...", tabular(12, FontWeight.SemiBold), p.metric, Modifier.weight(1f))
+                                    Text("Mengunduh paket offline...", tabular(12, FontWeight.SemiBold), p.metric, Modifier.weight(1f))
                                     Text("${progress!!.toInt()}%", tabular(12, FontWeight.SemiBold), p.metric)
                                 }
                                 Box(
@@ -376,7 +376,7 @@ fun OfflineMaps13(onNavigate: (String) -> Unit) {
                             }
                         } else {
                             PrimaryButton(
-                                "Download Map", Modifier.fillMaxWidth(), height = 32.dp, fontSize = 13,
+                                "Unduh peta", Modifier.fillMaxWidth(), height = 32.dp, fontSize = 13,
                                 shape = RoundedCornerShape(12.dp),
                             ) { progress = 0f }
                         }

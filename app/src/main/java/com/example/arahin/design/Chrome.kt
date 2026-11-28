@@ -58,6 +58,12 @@ fun HomeIndicator() {
 
 private val dockTabs = listOf("home" to "Home", "compass" to "Explore", "route" to "Plan", "map" to "Map", "user" to "Profile")
 
+/** What each tab reads on screen; the key stays English because screens pass `dock = "Home"`. */
+private val dockLabels = mapOf(
+    "Home" to "Beranda", "Explore" to "Jelajah", "Plan" to "Rencana",
+    "Map" to "Peta", "Profile" to "Profil",
+)
+
 /** Where each dock tab goes; the dock is the app's primary navigation, so every tab must react. */
 private val dockRoutes = mapOf(
     "Home" to "04", "Explore" to "05", "Plan" to "11", "Map" to "12", "Profile" to "15",
@@ -92,7 +98,7 @@ fun BottomDock(active: String, onNavigate: (String) -> Unit) {
                                 .clickable(enabled = !on) {
                                     dockRoutes[label]?.let(onNavigate)
                                 }
-                                .semantics { contentDescription = "Tab $label" },
+                                .semantics { contentDescription = "Tab ${dockLabels[label] ?: label}" },
                             contentAlignment = Alignment.Center,
                         ) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -103,7 +109,7 @@ fun BottomDock(active: String, onNavigate: (String) -> Unit) {
                                 )
                                 VSpace(2.dp)
                                 Text(
-                                    label,
+                                    dockLabels[label] ?: label,
                                     tabular(10, if (on) FontWeight.Bold else FontWeight.Medium, 1.1f),
                                     if (on) p.dockActiveInk else p.dockInk,
                                 )

@@ -49,13 +49,25 @@ data class RouteResult(
 object Routing {
     private const val BASE = "https://router.project-osrm.org/route/v1"
 
-    /** OSRM profile per travel mode; unknown modes fall back to driving. */
-    fun profileFor(mode: String): String = when (mode) {
-        "Walking" -> "foot"
-        "Motorcycle" -> "driving"
-        "Transit" -> "driving"
-        else -> "driving"
-    }
+    /**
+     * OSRM profile per travel mode. The public demo server only serves the car profile, so every mode
+     * asks for the road route and the on-foot time is estimated locally instead of pretending the
+     * server answered it.
+     */
+    fun profileFor(mode: String): String = "driving"
+
+    /** Urban walking pace, used for the on-foot estimate. */
+    const val WALK_KMH = 4.5
+
+    /** Seconds needed on foot for [distanceMeters] at [WALK_KMH]. */
+    fun walkDurationSeconds(distanceMeters: Double): Double =
+        if (distanceMeters <= 0.0) 0.0 else distanceMeters / (WALK_KMH * 1000.0 / 3600.0)
+
+    /** True when the mode's time is estimated locally rather than returned by the router. */
+    fun isEstimatedTime(mode: String): Boolean = mode == MODE_WALK
+
+    const val MODE_DRIVE = "Mobil"
+    const val MODE_WALK = "Jalan kaki"
 
     fun url(
         from: Pair<Double, Double>,
@@ -162,9 +174,7 @@ object Routing {
     fun fallback(from: Pair<Double, Double>, to: Pair<Double, Double>, mode: String): RouteResult {
         val metres = haversine(from, to) * 1.25  // roads are longer than the crow flies
         val kmh = when (mode) {
-            "Walking" -> 4.5
-            "Motorcycle" -> 38.0
-            "Transit" -> 24.0
+            MODE_WALK -> WALK_KMH
             else -> 32.0
         }
         val metresPerSecond = kmh * 1000.0 / 3600.0

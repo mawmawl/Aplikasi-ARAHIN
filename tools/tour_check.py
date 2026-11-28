@@ -18,11 +18,11 @@ PKG = "com.example.arahin"
 OCR_RE = re.compile(r"^\[(\d+),(\d+) (\d+)x(\d+)\] (.*)$")
 
 MARKERS = [
-    ("04", "Where are you going?"), ("05", "Places worth adding"), ("06", "Results"),
-    ("07", "Facilities"), ("08", "Fastest corridor"), ("09", "End Navigation"),
-    ("10", "Journey Window"), ("11", "Your Trip Plan"), ("12", "Explore the map"),
+    ("04", "Mau ke mana?"), ("05", "Tempat yang layak disinggahi"), ("06", "Results"),
+    ("07", "Facilities"), ("08", "Fastest corridor"), ("09", "Akhiri navigasi"),
+    ("10", "Journey Window"), ("11", "Rencana perjalananmu"), ("12", "Explore the map"),
     ("13", "Available Areas"), ("14", "Places you want to keep close."), ("15", "YOUR JOURNEY"),
-    ("17", "NAVIGATION"), ("18A", "You're offline"),
+    ("17", "NAVIGATION"), ("18A", "Kamu sedang offline"),
 ]
 
 
@@ -81,8 +81,8 @@ def main():
     sh([ADB, "shell", "input", "keyevent", "KEYCODE_BACK"])
     time.sleep(0.8)
     print("   typed -> %s" % where(lines()))
-    for step in ["Navigate", "Walking", "Motorcycle", "Start Navigation", "End Navigation",
-                 "Plan Trip", "Generate Plan", "Save", "Start Trip", "End Navigation",
+    for step in ["Navigate", "Walking", "Motorcycle", "Mulai navigasi", "Akhiri navigasi",
+                 "Plan Trip", "Generate Plan", "Save", "Start Trip", "Akhiri navigasi",
                  "Offline", "Download Map"]:
         tap(step)
     return 0

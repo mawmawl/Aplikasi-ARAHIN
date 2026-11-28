@@ -81,10 +81,20 @@ fun RoutePreview08(onNavigate: (String) -> Unit) {
             routed = false
             return@LaunchedEffect
         }
+        val walking = com.example.arahin.data.Routing.isEstimatedTime(state.routeMode)
         val computed = withContext(Dispatchers.IO) {
-            com.example.arahin.data.Routing.route(origin, target, state.routeMode)
+            com.example.arahin.data.Routing.route(origin, target, state.routeMode, withSteps = true)
         }
-        route = computed ?: com.example.arahin.data.Routing.fallback(origin, target, state.routeMode)
+        // On foot the road geometry still comes from the router, but the time is our own estimate.
+        val adjusted = computed?.let {
+            if (walking) {
+                it.copy(
+                    durationSeconds = com.example.arahin.data.Routing.walkDurationSeconds(it.distanceMeters),
+                    steps = emptyList(),
+                )
+            } else it
+        }
+        route = adjusted ?: com.example.arahin.data.Routing.fallback(origin, target, state.routeMode)
         routed = computed != null
     }
     val mapView = com.example.arahin.design.rememberMapViewState(origin.first, origin.second, 12f)
@@ -174,8 +184,17 @@ fun RoutePreview08(onNavigate: (String) -> Unit) {
                         Modifier.fillMaxWidth().padding(top = 14.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        listOf("Car" to "32 min", "Motorcycle" to "27 min", "Walking" to "3h 40m", "Transit" to "48 min")
-                            .forEach { (mode, time) ->
+                        // Only the modes the app can answer honestly: the road route for driving, and a
+                        // locally computed walking time. The old chips printed four invented times.
+                        listOf(
+                            com.example.arahin.data.Routing.MODE_DRIVE to
+                                (route?.durationLabel ?: "..."),
+                            com.example.arahin.data.Routing.MODE_WALK to
+                                (route?.let {
+                                    com.example.arahin.data.Routing.walkDurationSeconds(it.distanceMeters)
+                                        .let { s -> "${(s / 60).toInt()} min" }
+                                } ?: "..."),
+                        ).forEach { (mode, time) ->
                                 val active = state.routeMode == mode
                                 Box(
                                     Modifier.weight(1f).height(52.dp)
@@ -197,12 +216,16 @@ fun RoutePreview08(onNavigate: (String) -> Unit) {
                                     }
                                 }
                             }
+                        Text(
+                            "Motor memakai jalur mobil · waktu jalan kaki = estimasi",
+                            tabular(10), p.ink2, Modifier.padding(top = 6.dp),
+                        )
                     }
                     Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        SecondaryButton("Add Stop", Modifier.weight(1f), height = 40.dp, fontSize = 13, icon = "plus", shape = RoundedCornerShape(12.dp)) { onNavigate("10") }
-                        SecondaryButton("Save Route", Modifier.weight(1f), height = 40.dp, fontSize = 13, shape = RoundedCornerShape(12.dp)) { onNavigate("14") }
+                        SecondaryButton("Tambah titik", Modifier.weight(1f), height = 40.dp, fontSize = 13, icon = "plus", shape = RoundedCornerShape(12.dp)) { onNavigate("10") }
+                        SecondaryButton("Simpan rute", Modifier.weight(1f), height = 40.dp, fontSize = 13, shape = RoundedCornerShape(12.dp)) { onNavigate("14") }
                     }
-                    PrimaryButton("Start Navigation", Modifier.fillMaxWidth().padding(top = 12.dp), height = 50.dp, icon = "navigate") {
+                    PrimaryButton("Mulai navigasi", Modifier.fillMaxWidth().padding(top = 12.dp), height = 50.dp, icon = "navigate") {
                         // The journey is written to the database here, so screen 16 shows real trips.
                         state.recordTrip(
                             origin = "Lokasimu",
@@ -240,10 +263,21 @@ fun SmartNavigation09(onNavigate: (String) -> Unit) {
             routed = false
             return@LaunchedEffect
         }
+        val walking = com.example.arahin.data.Routing.isEstimatedTime(state.routeMode)
         val computed = withContext(Dispatchers.IO) {
             com.example.arahin.data.Routing.route(origin, target, state.routeMode, withSteps = true)
         }
-        route = computed ?: com.example.arahin.data.Routing.fallback(origin, target, state.routeMode)
+        // On foot the geometry is still the road route, but the time is estimated here, and there are no
+        // turn-by-turn manoeuvres for walking on this server, so none are shown.
+        val adjusted = computed?.let {
+            if (walking) {
+                it.copy(
+                    durationSeconds = com.example.arahin.data.Routing.walkDurationSeconds(it.distanceMeters),
+                    steps = emptyList(),
+                )
+            } else it
+        }
+        route = adjusted ?: com.example.arahin.data.Routing.fallback(origin, target, state.routeMode)
         routed = computed != null
     }
     // Turn-by-turn: how far along the route the rider already is, which manoeuvre that is, and the
@@ -382,7 +416,7 @@ fun SmartNavigation09(onNavigate: (String) -> Unit) {
                             .clip(RoundedCornerShape(14.dp)).background(p.terra),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text("End Navigation", tabular(15, FontWeight.SemiBold), Color(0xFFFAFAF7))
+                        Text("Akhiri navigasi", tabular(15, FontWeight.SemiBold), Color(0xFFFAFAF7))
                     }
                 }
             }

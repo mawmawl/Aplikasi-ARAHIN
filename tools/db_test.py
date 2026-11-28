@@ -154,13 +154,13 @@ def main():
 
     # 1. first run shows the intro (the splash settles into step 1 by itself)
     launch(wait=2)
-    first = wait_for(["Skip"])
-    check("first run shows onboarding", any("Skip" in t for t in first), str(sorted(first)[:6]))
+    first = wait_for(["Lewati"])
+    check("first run shows onboarding", any("Lewati" in t for t in first), str(sorted(first)[:6]))
 
     # 2. skipping the intro is remembered and leads to the login screen
-    tap_text(first, "Skip")
-    after_skip = wait_for(["Welcome", "Daftar sekarang"])
-    check("skip goes to the login screen", any("Welcome" in t for t in after_skip), str(sorted(after_skip)[:6]))
+    tap_text(first, "Lewati")
+    after_skip = wait_for(["Selamat datang", "Daftar sekarang"])
+    check("skip goes to the login screen", any("Selamat datang" in t for t in after_skip), str(sorted(after_skip)[:6]))
 
     # 3. switch the form to registration and create an account through the real UI
     tap_text(after_skip, "Daftar sekarang", "Sign Up", "Belum punya")
@@ -182,8 +182,8 @@ def main():
         check("typed values are visible in the form", any(NAME in t for t in typed), str(sorted(typed)[:8]))
         tap_text(typed, "Daftar")
 
-    home = wait_for(["Where are you going"], timeout=20)
-    landed_home = any("Where are you going" in t for t in home)
+    home = wait_for(["Mau ke mana"], timeout=20)
+    landed_home = any("Mau ke mana" in t for t in home)
     check("registering lands on Home", landed_home, str(sorted(home)[:8]))
 
     # 4. the database really holds the account, the hashed password and the onboarding flag
@@ -206,10 +206,10 @@ def main():
 
     # 5. a relaunch goes straight to Home: the intro and the login are both behind us
     launch(wait=2)
-    again = wait_for(["Where are you going", "Welcome", "Skip"], timeout=30)
+    again = wait_for(["Mau ke mana", "Selamat datang", "Lewati"], timeout=30)
     check(
         "relaunch skips onboarding and login",
-        any("Where are you going" in t for t in again),
+        any("Mau ke mana" in t for t in again),
         str(sorted(again)[:8]),
     )
 
@@ -220,10 +220,10 @@ def main():
         if tap_text(prof, needle) is None:
             check("profile exposes the sign-out button", False, str(sorted(prof)[:10]))
             break
-    login_screen = wait_for(["Welcome"], timeout=20)
-    check("signing out returns to the login screen", any("Welcome" in t for t in login_screen), str(sorted(login_screen)[:6]))
+    login_screen = wait_for(["Selamat datang"], timeout=20)
+    check("signing out returns to the login screen", any("Selamat datang" in t for t in login_screen), str(sorted(login_screen)[:6]))
 
-    if any("Welcome" in t for t in login_screen):
+    if any("Selamat datang" in t for t in login_screen):
         # 6a. wrong password must be refused by the database
         email_pt = next((p for l, p in login_screen.items() if "email.com" in l.lower()), None)
         pass_pt = next((p for l, p in login_screen.items() if "sandi" in l.lower()), None)
@@ -242,7 +242,7 @@ def main():
             # 6b. a relaunch starts from an empty form (the fields are not persisted); the right
             #     credentials must then sign in against the stored hash.
             launch(wait=2)
-            fresh = wait_for(["Welcome"], timeout=25)
+            fresh = wait_for(["Selamat datang"], timeout=25)
             fresh_email = next((p for l, p in fresh.items() if "email.com" in l.lower()), None)
             fresh_pass = next((p for l, p in fresh.items() if "sandi" in l.lower()), None)
             if fresh_email and fresh_pass:
@@ -250,10 +250,10 @@ def main():
                 tap(*fresh_pass); type_text(PASSWORD)
                 hide_keyboard()
                 tap_text(texts(shot()), "Log In")
-                ok = wait_for(["Where are you going", "kata sandi salah"], timeout=20)
+                ok = wait_for(["Mau ke mana", "kata sandi salah"], timeout=20)
                 check(
                     "correct password signs back in",
-                    any("Where are you going" in t for t in ok),
+                    any("Mau ke mana" in t for t in ok),
                     str(sorted(ok)[:8]),
                 )
             else:

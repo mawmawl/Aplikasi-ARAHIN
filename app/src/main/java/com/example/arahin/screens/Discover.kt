@@ -95,8 +95,8 @@ fun Explore05(onNavigate: (String) -> Unit) {
         onNavigate = onNavigate,
     ) {
         Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
-            Text("Explore", Ts.h1)
-            Text("Places worth adding to your journey.", Ts.secondary, p.ink2, Modifier.padding(top = 4.dp))
+            Text("Jelajah", Ts.h1)
+            Text("Tempat yang layak disinggahi.", Ts.secondary, p.ink2, Modifier.padding(top = 4.dp))
             Glass(
                 Modifier.fillMaxWidth().height(48.dp).clickable { onNavigate("06") },
                 shape = RoundedCornerShape(16.dp),
@@ -104,7 +104,7 @@ fun Explore05(onNavigate: (String) -> Unit) {
                 Row(Modifier.fillMaxSize().padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                     VIcon("search", 18.dp, p.ink2, 1.7f)
                     HSpace(12.dp)
-                    Text("Search places", Ts.body, p.ink2)
+                    Text("Cari tempat", Ts.body, p.ink2)
                 }
             }
             Row(
@@ -112,7 +112,7 @@ fun Explore05(onNavigate: (String) -> Unit) {
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                listOf("Nearby", "Trending", "Café", "Wisata").forEach { filter ->
+                listOf("Sekitar", "Populer", "Café", "Wisata").forEach { filter ->
                     PillChip(
                         filter,
                         active = state.exploreFilter == filter,
@@ -121,10 +121,10 @@ fun Explore05(onNavigate: (String) -> Unit) {
                     )
                 }
             }
-            Text("Trending near you", tabular(16, FontWeight.SemiBold), p.ink1, Modifier.padding(top = 16.dp, bottom = 12.dp))
+            Text("Populer di sekitarmu", tabular(16, FontWeight.SemiBold), p.ink1, Modifier.padding(top = 16.dp, bottom = 12.dp))
             listOf(Pois.society, Pois.menara)
                 .filter { poi ->
-                    state.exploreFilter == "Nearby" || state.exploreFilter == "Trending" ||
+                    state.exploreFilter == "Sekitar" || state.exploreFilter == "Populer" ||
                         poi.category == state.exploreFilter
                 }
                 .forEach { poi ->
@@ -152,8 +152,8 @@ fun Explore05(onNavigate: (String) -> Unit) {
                         Text(poi.location, Ts.secondary, p.ink2, Modifier.padding(top = 2.dp))
                         Grow()
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            SecondaryButton("Add to Plan", Modifier.weight(1f), height = 40.dp, fontSize = 13, shape = RoundedCornerShape(12.dp)) { onNavigate("11") }
-                            PrimaryButton("Navigate", Modifier.weight(1f), height = 40.dp, fontSize = 13, shape = RoundedCornerShape(12.dp)) { onNavigate("08") }
+                            SecondaryButton("Tambah ke rencana", Modifier.weight(1f), height = 40.dp, fontSize = 13, shape = RoundedCornerShape(12.dp)) { onNavigate("11") }
+                            PrimaryButton("Navigasi", Modifier.weight(1f), height = 40.dp, fontSize = 13, shape = RoundedCornerShape(12.dp)) { onNavigate("08") }
                         }
                     }
                 }
@@ -222,7 +222,7 @@ fun SearchResults06(onNavigate: (String) -> Unit) {
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    listOf("All", "Café", "Wisata", "Saved").forEach { filter ->
+                    listOf("Semua", "Café", "Wisata", "Tersimpan").forEach { filter ->
                         PillChip(
                             filter,
                             active = state.resultFilter == filter,
@@ -234,12 +234,12 @@ fun SearchResults06(onNavigate: (String) -> Unit) {
 
                 // Browsing (empty query, no filter) shows history; anything else shows a result list,
                 // so the chips keep working even before the user types.
-                val browsing = state.query.isBlank() && state.resultFilter == "All"
+                val browsing = state.query.isBlank() && state.resultFilter == "Semua"
                 val base = if (state.query.isBlank()) Places.all else Places.search(state.query)
                 val results = base.filter { poi ->
                     when (state.resultFilter) {
-                        "Saved" -> state.isFavorite(poi.id)
-                        "All" -> true
+                        "Tersimpan" -> state.isFavorite(poi.id)
+                        "Semua" -> true
                         else -> poi.category == state.resultFilter
                     }
                 }
@@ -460,16 +460,16 @@ fun PoiDetail07(onNavigate: (String) -> Unit) {
                                     Box(Modifier.size(1.dp, 46.dp).background(p.divider))
                                     Metric(poi.duration, "Est. travel", p.metric, Modifier.weight(1f))
                                     Box(Modifier.size(1.dp, 46.dp).background(p.divider))
-                                    Metric("Purwokerto", "from your location", p.ink1, Modifier.weight(1f), 14)
+                                    Metric("Purwokerto", "dari lokasimu", p.ink1, Modifier.weight(1f), 14)
                                 }
                             }
                             Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                PrimaryButton("Start Navigation", Modifier.weight(1.9f), height = 50.dp, icon = "navigate") { onNavigate("09") }
-                                SecondaryButton("Add to Plan", Modifier.weight(1f), height = 50.dp, fontSize = 13, shape = RoundedCornerShape(14.dp)) { onNavigate("11") }
+                                PrimaryButton("Mulai navigasi", Modifier.weight(1.9f), height = 50.dp, icon = "navigate") { onNavigate("09") }
+                                SecondaryButton("Tambah ke rencana", Modifier.weight(1f), height = 50.dp, fontSize = 13, shape = RoundedCornerShape(14.dp)) { onNavigate("11") }
                             }
                             Text("About", tabular(17, FontWeight.SemiBold), p.ink1, Modifier.padding(top = 20.dp))
                             Text(poi.about, Ts.secondary, p.ink2, Modifier.padding(top = 6.dp))
-                            Text("Facilities", tabular(17, FontWeight.SemiBold), p.ink1, Modifier.padding(top = 18.dp))
+                            Text("Fasilitas", tabular(17, FontWeight.SemiBold), p.ink1, Modifier.padding(top = 18.dp))
                             Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 poi.facilities.forEach { fac ->
                                     val on = state.facilities.contains(fac)
@@ -501,7 +501,7 @@ fun PoiDetail07(onNavigate: (String) -> Unit) {
                                 )
                             }
                             Grow()
-                            PrimaryButton("Start Navigation", Modifier.fillMaxWidth(), height = 50.dp, icon = "navigate") { onNavigate("09") }
+                            PrimaryButton("Mulai navigasi", Modifier.fillMaxWidth(), height = 50.dp, icon = "navigate") { onNavigate("09") }
                             HomeIndicator()
                         }
                     }

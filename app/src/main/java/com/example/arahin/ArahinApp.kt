@@ -146,6 +146,14 @@ fun ArahinApp(startScreen: String? = null, @Suppress("UNUSED_PARAMETER") startTh
                 nav.navigate(parents[route] ?: Routes.HOME) { launchSingleTop = true }
             }
         }
+        // A requested start screen must win over the restored back stack: `rememberNavController`
+        // brings back the last route, so launching with `--es screen 13` used to show whatever was on
+        // screen before (which made screenshots and screen checks capture the wrong screen).
+        LaunchedEffect(startScreen) {
+            if (startScreen != null && startScreen in Routes.all && route != startScreen) {
+                nav.navigate(startScreen) { launchSingleTop = true }
+            }
+        }
         Box(Modifier.fillMaxSize().background(DaylightPalette.baseTop)) {
             NavHost(
                 navController = nav,

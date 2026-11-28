@@ -84,13 +84,13 @@ def main():
     tap_text("Navigate")            # 06 -> 08 (button, sky-blue primary)
     tap_text("Walking", pause=1.3)  # mode tile updates ETA + distance
     tap_text("Motorcycle")
-    tap_text("Start Navigation")    # 08 -> 09
-    tap_text("End Navigation")      # 09 -> 04
+    tap_text("Mulai navigasi")    # 08 -> 09
+    tap_text("Akhiri navigasi")      # 09 -> 04
     tap_text("Plan Trip")           # 04 quick action -> 10 AI planner
     tap_text("Generate Plan")       # 10 -> 11 trip plan
     tap_text("Save")                # Save -> Saved
     tap_text("Start Trip")          # 11 -> 09
-    tap_text("End Navigation")      # 09 -> 04
+    tap_text("Akhiri navigasi")      # 09 -> 04
     tap_text("Offline")             # 04 quick action -> 13 offline maps
     tap_text("Download Map")        # live percentage
     time.sleep(2.5)

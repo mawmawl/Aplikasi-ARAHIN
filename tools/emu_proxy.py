@@ -10,12 +10,34 @@ interception, the app still verifies the real certificate.
 Run: python3 tools/emu_proxy.py 8899      (then: adb shell settings put global http_proxy 10.0.2.2:8899)
 Stop: adb shell settings put global http_proxy :0
 """
+import json
 import select
 import socket
 import sys
 import threading
+import urllib.request
 
 BUFFER = 65536
+DOH = "https://8.8.8.8/resolve?name={name}&type=A"
+
+
+def resolve(host: str) -> str:
+    """Resolve with the OS first, then fall back to DNS-over-HTTPS by IP.
+
+    The host's own resolver flaps on this machine (getaddrinfo intermittently answers ENOTFOUND while
+    dig works), and a flapping resolver makes every guest connection fail. Asking 8.8.8.8 by IP keeps
+    the proxy independent of whatever the host's resolver is doing.
+    """
+    try:
+        return socket.gethostbyname(host)
+    except OSError:
+        pass
+    with urllib.request.urlopen(DOH.format(name=host), timeout=10) as response:
+        data = json.load(response)
+    for answer in data.get("Answer", []):
+        if answer.get("type") == 1:
+            return answer["data"]
+    raise OSError(f"DoH found no A record for {host}")
 
 
 def pump(a: socket.socket, b: socket.socket) -> None:
@@ -53,7 +75,11 @@ def handle(client: socket.socket) -> None:
                 return
             head += chunk
 
-        first, _, rest = head.partition(b"\r\n")
+        first, _, headers = head.partition(b"\r\n")
+        # Bytes after the blank line belong to the tunnelled protocol (a TLS ClientHello can arrive in
+        # the same read as the CONNECT). Forwarding `headers` instead — the old bug — injected
+        # "Host: ..." into the TLS stream and every request failed with WRONG_VERSION_NUMBER.
+        _, _, leftover = head.partition(b"\r\n\r\n")
         parts = first.split()
         if len(parts) < 3:
             client.close()
@@ -62,10 +88,12 @@ def handle(client: socket.socket) -> None:
 
         if method.upper() == "CONNECT":
             host, _, port = target.partition(":")
-            upstream = socket.create_connection((host, int(port or 443)), timeout=30)
+            address = resolve(host)
+            print(f"CONNECT {host}:{port or 443} -> {address}", flush=True)
+            upstream = socket.create_connection((address, int(port or 443)), timeout=30)
             client.sendall(b"HTTP/1.1 200 Connection Established\r\n\r\n")
-            if rest:
-                upstream.sendall(rest)
+            if leftover:
+                upstream.sendall(leftover)
             pump(client, upstream)
             return
 
@@ -77,9 +105,9 @@ def handle(client: socket.socket) -> None:
         without_scheme = target[len("http://"):]
         hostport, _, path = without_scheme.partition("/")
         host, _, port = hostport.partition(":")
-        upstream = socket.create_connection((host, int(port or 80)), timeout=30)
+        upstream = socket.create_connection((resolve(host), int(port or 80)), timeout=30)
         rebuilt = f"{method} /{path} {version}\r\n".encode()
-        upstream.sendall(rebuilt + rest)
+        upstream.sendall(rebuilt + headers + b"\r\n\r\n" + leftover)
         pump(client, upstream)
     except Exception as exc:  # a dev proxy must never die on one bad connection
         print("proxy error:", exc, flush=True)

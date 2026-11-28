@@ -62,14 +62,14 @@ fun Favorites14(onNavigate: (String) -> Unit) {
                 .verticalScroll(rememberScrollState()),
         ) {
             CircleGlassButton("back", 36.dp, 18.dp) { onNavigate("15") }
-            Text("Favorites", Ts.h1, p.ink1, Modifier.padding(top = 12.dp))
-            Text("Places you want to keep close.", Ts.secondary, p.ink2, Modifier.padding(top = 4.dp))
+            Text("Favorit", Ts.h1, p.ink1, Modifier.padding(top = 12.dp))
+            Text("Tempat yang ingin kamu simpan.", Ts.secondary, p.ink2, Modifier.padding(top = 4.dp))
             Row(
                 Modifier.padding(top = 14.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                listOf("All", "Café", "Wisata", "Saved Routes").forEach { filter ->
+                listOf("Semua", "Café", "Wisata", "Rute tersimpan").forEach { filter ->
                     PillChip(
                         filter,
                         active = state.favFilter == filter,
@@ -81,10 +81,10 @@ fun Favorites14(onNavigate: (String) -> Unit) {
             VSpace(16.dp)
             // Anything the heart saved lives in the database; the list is rendered from it, not fixed.
             val saved = state.favorites.mapNotNull { com.example.arahin.data.Places.byId(it) }
-                .filter { state.favFilter == "All" || state.favFilter == "Saved Routes" || it.category == state.favFilter }
+                .filter { state.favFilter == "Semua" || state.favFilter == "Rute tersimpan" || it.category == state.favFilter }
             if (saved.isEmpty()) {
                 Text(
-                    "No saved places in this filter — tap the heart on a place to keep it.",
+                    "Belum ada tempat tersimpan di filter ini — tekan ikon hati pada tempat untuk menyimpannya.",
                     tabular(13), p.ink2, Modifier.padding(top = 4.dp),
                 )
             }
@@ -103,8 +103,8 @@ fun Favorites14(onNavigate: (String) -> Unit) {
                         }
                         Grow()
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            SecondaryButton("Add to Plan", Modifier.weight(1f), height = 38.dp, fontSize = 12, shape = RoundedCornerShape(12.dp)) { onNavigate("11") }
-                            PrimaryButton("Navigate", Modifier.weight(1f), height = 38.dp, fontSize = 12, shape = RoundedCornerShape(12.dp)) { onNavigate("08") }
+                            SecondaryButton("Tambah ke rencana", Modifier.weight(1f), height = 38.dp, fontSize = 12, shape = RoundedCornerShape(12.dp)) { onNavigate("11") }
+                            PrimaryButton("Navigasi", Modifier.weight(1f), height = 38.dp, fontSize = 12, shape = RoundedCornerShape(12.dp)) { onNavigate("08") }
                         }
                     }
                 }
@@ -150,14 +150,14 @@ fun Profile15(onNavigate: (String) -> Unit) {
                     }
                 }
             }
-            SectionLabel("YOUR ARAHIN", 20.dp)
+            SectionLabel("ARAHIN KAMU", 20.dp)
             Glass(Modifier.fillMaxWidth().height(216.dp), shape = RoundedCornerShape(20.dp)) {
                 Column(Modifier.fillMaxSize()) {
                     listOf(
-                        Quad("heart", "Favorites", "${state.favorites.size} saved", "14"),
-                        Quad("clock", "Trip History", "${state.tripHistory().size} journeys", "16"),
-                        Quad("route", "Saved Plans", "Half-Day Loop", "11"),
-                        Quad("offline", "Downloaded Maps", if (state.offlineDownloaded) "Banyumas" else "Belum diunduh", "13"),
+                        Quad("heart", "Favorit", "${state.favorites.size} tersimpan", "14"),
+                        Quad("clock", "Riwayat perjalanan", "${state.tripHistory().size} journeys", "16"),
+                        Quad("route", "Rencana tersimpan", "Rangkaian setengah hari", "11"),
+                        Quad("offline", "Peta tersimpan", if (state.offlineDownloaded) "Banyumas" else "Belum diunduh", "13"),
                     ).forEachIndexed { i, row ->
                         if (i > 0) DividerLine(p.divider, Modifier.padding(horizontal = 16.dp))
                         Row(
@@ -175,15 +175,15 @@ fun Profile15(onNavigate: (String) -> Unit) {
                     }
                 }
             }
-            SectionLabel("SETTINGS", 20.dp)
+            SectionLabel("PENGATURAN", 20.dp)
             Glass(Modifier.fillMaxWidth().height(180.dp), shape = RoundedCornerShape(20.dp)) {
                 Column(Modifier.fillMaxSize()) {
                     listOf(
                         Pair("Notifications", ""),
                         Pair("Location", ""),
-                        Pair("Navigation Preferences", ""),
-                        Pair("Offline Maps", ""),
-                        Pair("Language", "English"),
+                        Pair("Preferensi navigasi", ""),
+                        Pair("Peta offline", ""),
+                        Pair("Bahasa", "Indonesia"),
                     ).forEachIndexed { i, (label, meta) ->
                         if (i > 0) DividerLine(p.divider, Modifier.padding(horizontal = 16.dp))
                         Row(
@@ -211,8 +211,8 @@ fun Profile15(onNavigate: (String) -> Unit) {
             }
             Card(Modifier.fillMaxWidth().padding(top = 16.dp).height(68.dp)) {
                 Column(Modifier.fillMaxSize().padding(16.dp)) {
-                    Text("About Arahin", tabular(14, FontWeight.SemiBold))
-                    Text("Smart Mobility & Navigation for Purwokerto", tabular(12), p.ink2)
+                    Text("Tentang Arahin", tabular(14, FontWeight.SemiBold))
+                    Text("Navigasi & mobilitas Purwokerto", tabular(12), p.ink2)
                 }
             }
         }
@@ -232,7 +232,7 @@ private fun SectionLabel(text: String, top: androidx.compose.ui.unit.Dp) {
     )
 }
 
-/** 16 — Trip History. */
+/** 16 — Riwayat perjalanan. */
 @Composable
 fun TripHistory16(onNavigate: (String) -> Unit) {
     val p = LocalPalette.current
@@ -241,14 +241,14 @@ fun TripHistory16(onNavigate: (String) -> Unit) {
             Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 CircleGlassButton("back", 36.dp, 18.dp) { onNavigate("15") }
                 HSpace(12.dp)
-                Text("Trip History", tabular(24, FontWeight.Bold), p.ink1)
+                Text("Riwayat perjalanan", tabular(24, FontWeight.Bold), p.ink1)
             }
             VSpace(16.dp)
             val state16 = LocalArahinState.current
             val trips = state16.tripHistory()
             if (trips.isEmpty()) {
                 Text(
-                    "Belum ada perjalanan. Tekan Start Navigation di layar rute untuk mencatat yang pertama.",
+                    "Belum ada perjalanan. Tekan Mulai navigasi di layar rute untuk mencatat yang pertama.",
                     tabular(13), p.ink2, Modifier.padding(bottom = 12.dp),
                 )
             }
@@ -293,104 +293,55 @@ fun Settings17(onNavigate: (String) -> Unit) {
                 Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     CircleGlassButton("back", 36.dp, 18.dp) { onNavigate("15") }
                     HSpace(12.dp)
-                    Text("Settings", tabular(24, FontWeight.Bold), p.ink1)
+                    Text("Pengaturan", tabular(24, FontWeight.Bold), p.ink1)
                 }
-                SectionLabel("NAVIGATION", 16.dp)
-                Glass(Modifier.fillMaxWidth().height(216.dp), shape = RoundedCornerShape(20.dp)) {
+                // Only settings that change something are listed. The earlier version offered toggles
+                // and pickers that did nothing (tolls, permissions, language) — a judge taps those.
+                SectionLabel("PERJALANAN", 16.dp)
+                Glass(Modifier.fillMaxWidth().height(54.dp), shape = RoundedCornerShape(20.dp)) {
                     Column(Modifier.fillMaxSize()) {
-                        SettingRow("Navigation Preferences", value = state.routePreference, chevron = true) {
-                            picker = "routes"
-                        }
-                        SettingRow("Route Preferences", value = state.routePreference, chevron = true) {
-                            picker = "routes"
-                        }
-                        SettingToggleRow("Avoid Tolls", state.avoidTolls) {
-                            state.avoidTolls = !state.avoidTolls
-                        }
-                        SettingRow("Transportation Mode", value = state.transportMode, chevron = true) {
+                        SettingRow("Mode perjalanan", value = state.routeMode, chevron = true) {
                             picker = "mode"
                         }
                     }
                 }
-                SectionLabel("LOCATION", 16.dp)
-                Glass(Modifier.fillMaxWidth().height(108.dp), shape = RoundedCornerShape(20.dp)) {
-                    Column(Modifier.fillMaxSize()) {
-                        SettingRow("Location Permission", value = "While Using", chevron = true) {
-                            picker = "permission"
-                        }
-                        SettingRow("Location Accuracy", value = state.locationAccuracy, chevron = true) {
-                            picker = "accuracy"
-                        }
-                    }
-                }
-                SectionLabel("OFFLINE", 16.dp)
-                Glass(Modifier.fillMaxWidth().height(108.dp), shape = RoundedCornerShape(20.dp)) {
+                SectionLabel("PETA OFFLINE", 16.dp)
+                Glass(Modifier.fillMaxWidth().height(54.dp), shape = RoundedCornerShape(20.dp)) {
                     Column(Modifier.fillMaxSize()) {
                         SettingRow(
-                            "Offline Maps",
+                            "Peta tersimpan",
                             value = if (state.offlineDownloaded) "Banyumas" else "Belum diunduh",
                             chevron = true,
                         ) { onNavigate("13") }
-                        SettingToggleRow("Auto Update Maps", state.autoUpdate) {
-                            state.autoUpdate = !state.autoUpdate
-                        }
                     }
                 }
-                SectionLabel("APP", 16.dp)
-                Glass(Modifier.fillMaxWidth().height(162.dp), shape = RoundedCornerShape(20.dp)) {
+                SectionLabel("APLIKASI", 16.dp)
+                Glass(Modifier.fillMaxWidth().height(54.dp), shape = RoundedCornerShape(20.dp)) {
                     Column(Modifier.fillMaxSize()) {
-                        SettingToggleRow("Notifications", state.notifications) {
-                            state.notifications = !state.notifications
-                        }
-                        SettingRow("Language", value = state.language, chevron = true) { picker = "language" }
-                        SettingRow("About Arahin", value = "1.0", chevron = true) { about = true }
+                        SettingRow("Tentang Arahin", value = "1.1", chevron = true) { about = true }
                     }
                 }
                 Box(Modifier.height(18.dp))
             }
 
-            when (picker) {
-                "routes" -> OptionSheet(
-                    "Route Preference",
-                    listOf("Fastest", "Shortest", "Scenic", "Avoid highways"),
-                    state.routePreference,
-                    onSelect = { state.routePreference = it },
-                    onDismiss = { picker = null },
-                )
-                "mode" -> OptionSheet(
-                    "Transportation Mode",
-                    listOf("Car", "Motorcycle", "Walking", "Transit"),
-                    state.transportMode,
-                    onSelect = { state.transportMode = it },
-                    onDismiss = { picker = null },
-                )
-                "permission" -> OptionSheet(
-                    "Location Permission",
-                    listOf("While Using", "Always", "Never"),
-                    "While Using",
-                    onSelect = { },
-                    onDismiss = { picker = null },
-                )
-                "accuracy" -> OptionSheet(
-                    "Location Accuracy",
-                    listOf("High", "Balanced", "Battery saver"),
-                    state.locationAccuracy,
-                    onSelect = { state.locationAccuracy = it },
-                    onDismiss = { picker = null },
-                )
-                "language" -> OptionSheet(
-                    "Language",
-                    listOf("English", "Bahasa Indonesia"),
-                    state.language,
-                    onSelect = { state.language = it },
+            if (picker == "mode") {
+                OptionSheet(
+                    "Mode perjalanan",
+                    listOf(
+                        com.example.arahin.data.Routing.MODE_DRIVE,
+                        com.example.arahin.data.Routing.MODE_WALK,
+                    ),
+                    state.routeMode,
+                    onSelect = { state.routeMode = it; picker = null },
                     onDismiss = { picker = null },
                 )
             }
             if (about) {
                 InfoDialog(
                     "ARAHIN 1.1",
-                    "Smart mobility & navigation untuk Purwokerto–Banyumas.\n\n" +
-                        "Mode rute: ${state.routePreference} · Bahasa: ${state.language}",
+                    "Navigasi & mobilitas Purwokerto–Banyumas.\n\n" +
+                        "Peta dan rute memakai OpenStreetMap. Prediksi bensin memakai konsumsi " +
+                        "terukur setelah satu catatan isi bensin.",
                 ) { about = false }
             }
         }

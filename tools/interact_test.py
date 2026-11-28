@@ -40,7 +40,7 @@ def launch(screen):
     time.sleep(0.6)
 
 
-SCREEN_MARKERS = {'01': 'ARAHIN', '02A': 'Plan your journey', '02B': 'Discover places', '02C': 'Let Arahin guide', '03': 'Welcome to Arahin', '04': 'Where are you going', '05': 'Places worth adding', '06': 'Rumah', '07': 'Facilities', '08': 'Fastest corridor', '09': 'End Navigation', '10': 'Journey Window', '11': 'Your Trip Plan', '12': 'Telusuri di sini', '13': 'Available Areas', '14': 'Favorites', '15': 'YOUR ARAHIN', '16': 'Trip History', '17': 'NAVIGATION', '18A': 'offline', '18B': 'No saved places', '18C': 'No trip planned'}
+SCREEN_MARKERS = {'01': 'ARAHIN', '02A': 'Plan your journey', '02B': 'Discover places', '02C': 'Let Arahin guide', '03': 'Selamat datang di Arahin', '04': 'Mau ke mana', '05': 'Tempat yang layak disinggahi', '06': 'Rumah', '07': 'Facilities', '08': 'Fastest corridor', '09': 'Akhiri navigasi', '10': 'Journey Window', '11': 'Rencana perjalananmu', '12': 'Telusuri di sini', '13': 'Available Areas', '14': 'Favorites', '15': 'YOUR ARAHIN', '16': 'Riwayat perjalanan', '17': 'NAVIGATION', '18A': 'offline', '18B': 'Belum ada tempat tersimpan', '18C': 'No trip planned'}
 
 
 def wait_for_marker(screen, timeout=25.0):
@@ -125,7 +125,7 @@ def main():
     launch("04")
     after = shot("04_before")
     lines = ocr(after)
-    check("04 home renders", find(lines, "Where are you going?") is not None)
+    check("04 home renders", find(lines, "Mau ke mana?") is not None)
     all_box, bat_box = find(lines, "All"), find(lines, "Baturraden")
     check("04 corridor pills visible", all_box and bat_box)
     tap(bat_box)
@@ -139,7 +139,7 @@ def main():
     # ---- dock navigation
     tap_text("Explore")
     lines = ocr(shot("05_after_dock"))
-    check("dock Explore opens 05", find(lines, "Places worth adding") is not None)
+    check("dock Explore opens 05", find(lines, "Tempat yang layak disinggahi") is not None)
 
     # ---- 05 category filter
     tap_text("Wisata")
@@ -149,7 +149,7 @@ def main():
 
     tap_text("Home")
     lines = ocr(shot("04_back_from_dock"))
-    check("dock Home returns to 04", find(lines, "Where are you going?") is not None)
+    check("dock Home returns to 04", find(lines, "Mau ke mana?") is not None)
 
     # ---- search: tap the field, type, results filter
     tap_text("Search destination")
