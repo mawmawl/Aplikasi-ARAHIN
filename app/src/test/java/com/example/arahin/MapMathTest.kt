@@ -133,4 +133,17 @@ class MapMathTest {
         val tileLeft = column * t.drawTile - t.originX
         assertTrue(tileLeft <= screen.first && screen.first <= tileLeft + t.drawTile)
     }
+
+    @Test
+    fun `a tile keeps its pixel size when the layout asks for dp`() {
+        // The map used to divide by the density twice, so a 672 px tile was laid out at 256 px and the
+        // screen showed separate squares with background between them.
+        val density = 2.625f
+        for (drawPx in listOf(256f, 331.4f, 672f, 1078.9f)) {
+            val dp = MapMath.tileDp(drawPx, density)
+            assertEquals("tile ${drawPx}px -> ${dp}dp", drawPx, dp * density, 0.01f)
+        }
+        // Degenerate density must not blow up the layout.
+        assertEquals(512f, MapMath.tileDp(512f, 0f), 1e-6f)
+    }
 }

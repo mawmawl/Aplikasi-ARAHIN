@@ -140,8 +140,12 @@ fun OsmMap(
                                 (ty * bounds.drawTile - bounds.originY).toInt(),
                             )
                         }
-                        .size(with(density) { (bounds.drawTile / density.density).toDp() }),
-                ) {
+                        // One conversion, px -> dp. `Float.toDp()` already divides by the density, so the
+                        // old `(drawTile / density).toDp()` divided twice: a 672 px tile was laid out at
+                        // 256 px and the map showed as separate squares with 416 px of background
+                        // between them.
+                        .size(MapMath.tileDp(bounds.drawTile, density.density).dp),
+                        ) {
                     // OSM's tile policy blocks clients without an identifying User-Agent.
                     val request = remember(bounds.zBase, wrappedX, ty) {
                         ImageRequest.Builder(context)
@@ -333,6 +337,13 @@ object MapMath {
             tilePx,
         )
     }
+
+    /**
+     * Tile side in dp for a tile drawn [drawTilePx] wide at [density]. The single place px is turned
+     * into dp for the tile layer, because doing it inline divided by the density twice.
+     */
+    fun tileDp(drawTilePx: Float, density: Float): Float =
+        if (density <= 0f) drawTilePx else drawTilePx / density
 
     /** Where a coordinate lands on screen for a viewport; the tests use it as the yardstick. */
     fun screenOf(
