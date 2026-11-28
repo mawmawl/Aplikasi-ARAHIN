@@ -25,6 +25,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
@@ -57,7 +59,14 @@ fun rememberMapViewState(lat: Double, lng: Double, zoom: Float): MapViewState =
     remember { MapViewState(lat, lng, zoom) }
 
 /** A point of interest drawn on the map. */
-data class MapMarker(val id: String, val lat: Double, val lng: Double, val color: Color)
+data class MapMarker(
+    val id: String,
+    val lat: Double,
+    val lng: Double,
+    val color: Color,
+    /** Glyph drawn inside the pin; "you" is the device position, "pin" is the neutral fallback. */
+    val icon: String = "pin",
+)
 
 /**
  * Real OpenStreetMap raster tiles in a Compose canvas: no heavyweight map SDK, and Coil's disk cache
@@ -73,6 +82,8 @@ fun OsmMap(
     view: MapViewState,
     markers: List<MapMarker> = emptyList(),
     markersVisible: Boolean = true,
+    /** Id of the marker drawn larger, e.g. the place whose sheet is open. */
+    selectedMarkerId: String? = null,
     route: List<Pair<Double, Double>> = emptyList(),
     routeColor: Color = Color(0xFF2F6BFF),
     onMarkerClick: (String) -> Unit = {},
@@ -183,17 +194,26 @@ fun OsmMap(
             }
         }
         if (markersVisible) markers.forEach { marker ->
+            val selectedId = selectedMarkerId
             val mx = MapMath.worldX(marker.lng, view.zoom, tilePx) - bounds.originX
             val my = MapMath.worldY(marker.lat, view.zoom, tilePx) - bounds.originY
             if (mx > -40 && my > -40 && mx < w + 40 && my < h + 40) {
+                val selected = marker.id == selectedId
+                val side = if (selected) 34.dp else 28.dp
+                val px = with(density) { side.roundToPx() }
                 Box(
                     Modifier
-                        .offset { IntOffset(mx.toInt() - 18, my.toInt() - 18) }
-                        .size(18.dp)
-                        .clip(RoundedCornerShape(9.dp))
-                        .background(marker.color)
+                        .offset { IntOffset(mx.toInt() - px / 2, my.toInt() - px / 2) }
+                        .size(side)
+                        .shadow(if (selected) 6.dp else 3.dp, RoundedCornerShape(side / 2), clip = false)
+                        .clip(RoundedCornerShape(side / 2))
+                        .background(Color.White)
+                        .border(if (selected) 2.5.dp else 2.dp, marker.color, RoundedCornerShape(side / 2))
                         .tapScale({ onMarkerClick(marker.id) }, label = "Penanda peta"),
-                )
+                    contentAlignment = Alignment.Center,
+                ) {
+                    VIcon(marker.icon, if (selected) 17.dp else 14.dp, marker.color, 2.1f)
+                }
             }
         }
 

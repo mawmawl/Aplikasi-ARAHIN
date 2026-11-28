@@ -103,7 +103,10 @@ fun Map12(onNavigate: (String) -> Unit) {
                 else -> poi.category.equals(state.mapFilter, ignoreCase = true)
             }
             if (!keep) null
-            else com.example.arahin.design.MapMarker(poi.id, coords.first, coords.second, p.terra)
+            else com.example.arahin.design.MapMarker(
+                poi.id, coords.first, coords.second, p.terra,
+                icon = com.example.arahin.data.CategoryIcons.iconFor(poi.category),
+            )
         }
     }
 
@@ -114,6 +117,7 @@ fun Map12(onNavigate: (String) -> Unit) {
                 view = mapView,
                 markers = visibleMarkers,
                 markersVisible = !state.satellite,
+                selectedMarkerId = state.selectedPoi,
                 onMarkerClick = { id -> state.selectedPoi = id },
             )
         },

@@ -118,9 +118,14 @@ fun RoutePreview08(onNavigate: (String) -> Unit) {
                 onUserGesture = { mapTouched = true },
                 markers = listOfNotNull(
                     destination.latLng()?.let {
-                        com.example.arahin.design.MapMarker(destination.id, it.first, it.second, p.terra)
+                        com.example.arahin.design.MapMarker(
+                            destination.id, it.first, it.second, p.terra,
+                            icon = com.example.arahin.data.CategoryIcons.iconFor(destination.category),
+                        )
                     },
-                    com.example.arahin.design.MapMarker("origin", origin.first, origin.second, p.green),
+                    com.example.arahin.design.MapMarker(
+                        "origin", origin.first, origin.second, p.green, icon = "you",
+                    ),
                 ),
                 route = route?.points ?: emptyList(),
                 routeColor = p.green,
@@ -312,9 +317,14 @@ fun SmartNavigation09(onNavigate: (String) -> Unit) {
                 onUserGesture = { mapTouched = true },
                 markers = listOfNotNull(
                     destination.latLng()?.let {
-                        com.example.arahin.design.MapMarker(destination.id, it.first, it.second, p.terra)
+                        com.example.arahin.design.MapMarker(
+                            destination.id, it.first, it.second, p.terra,
+                            icon = com.example.arahin.data.CategoryIcons.iconFor(destination.category),
+                        )
                     },
-                    com.example.arahin.design.MapMarker("origin", origin.first, origin.second, p.green),
+                    com.example.arahin.design.MapMarker(
+                        "origin", origin.first, origin.second, p.green, icon = "you",
+                    ),
                 ),
                 route = route?.points ?: emptyList(),
                 routeColor = p.green,

@@ -85,6 +85,23 @@ object Ico {
         "uturn" to "M8 20 V10 A4 4 0 0 1 16 10 V16 M12 12 L16 16 L20 12",
         "roundabout" to "M12 3 A9 9 0 1 1 3 12 M12 0 L12 6 M9 3 L12 0 L15 3",
         "flag" to "M6 21 V3 h9 l-2 4 l2 4 H6",
+        // Category glyphs for map markers: a pin that shows what kind of place it is, instead of a
+        // coloured dot every place shares.
+        "cup" to "M6 8 h9 v6 a4.5 4.5 0 0 1 -4.5 4.5 H10.5 A4.5 4.5 0 0 1 6 14 Z M15 9.5 h1.8 " +
+            "a2.6 2.6 0 0 1 0 5.2 H15 M4.5 21.5 h13",
+        "mountain" to "M2.5 20 L9 8.5 L13 15 L16 10 L21.5 20 Z",
+        "bus" to "M5.5 4.5 h13 a1.5 1.5 0 0 1 1.5 1.5 v9.5 H4 V6 a1.5 1.5 0 0 1 1.5 -1.5 Z " +
+            "M4 11 h16 M8 19.5 a1.6 1.6 0 1 0 0.1 0 M16 19.5 a1.6 1.6 0 1 0 0.1 0",
+        "bag" to "M5.5 8 h13 l1 13 H4.5 Z M9 8 a3 3 0 0 1 6 0",
+        "school" to "M12 4 L22 9 L12 14 L2 9 Z M6 11.5 V16 c0 2.2 12 2.2 12 0 v-4.5",
+        "bread" to "M4 12.5 a2.5 2.5 0 0 1 2.5 -2.5 h11 a2.5 2.5 0 0 1 2.5 2.5 V21 H4 Z " +
+            "M8 10 V7.5 M12 10 V7.5 M16 10 V7.5",
+        "ball" to circ(12f, 12f, 9f) + " M12 3 V9 M12 21 V15 M3.6 9.5 L8.6 12.5 M20.4 9.5 L15.4 12.5",
+        "health" to "M10 4 h4 v6 h6 v4 h-6 v6 h-4 v-6 H4 v-4 h6 Z",
+        "mosque" to "M12 3 a4.2 4.2 0 0 1 4.2 4.2 V20.5 H7.8 V7.2 A4.2 4.2 0 0 1 12 3 Z " +
+            "M4.5 21 V13 a2.2 2.2 0 0 1 3.3 0 M19.5 21 V13 a2.2 2.2 0 0 0 -3.3 0",
+        "building" to "M5 21 V6 h8 V21 M13 21 V10.5 h6 V21 M8 9.5 h2 M8 13.5 h2 M16 14 h1.5 M16 17.5 h1.5",
+        "you" to circ(12f, 12f, 4f) + " " + circ(12f, 12f, 8.5f),
     )
 
     private val filledNames = setOf("signal", "star", "navigate")
