@@ -467,7 +467,7 @@ fun PoiDetail07(onNavigate: (String) -> Unit) {
                                 PrimaryButton("Mulai navigasi", Modifier.weight(1.9f), height = 50.dp, icon = "navigate") { onNavigate("09") }
                                 SecondaryButton("Tambah ke rencana", Modifier.weight(1f), height = 50.dp, fontSize = 13, shape = RoundedCornerShape(14.dp)) { onNavigate("11") }
                             }
-                            Text("About", tabular(17, FontWeight.SemiBold), p.ink1, Modifier.padding(top = 20.dp))
+                            Text("Tentang", tabular(17, FontWeight.SemiBold), p.ink1, Modifier.padding(top = 20.dp))
                             Text(poi.about, Ts.secondary, p.ink2, Modifier.padding(top = 6.dp))
                             Text("Fasilitas", tabular(17, FontWeight.SemiBold), p.ink1, Modifier.padding(top = 18.dp))
                             Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {

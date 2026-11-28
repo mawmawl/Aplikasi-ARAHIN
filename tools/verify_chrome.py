@@ -20,7 +20,7 @@ OCR_RE = re.compile(r"^\[(\d+),(\d+) (\d+)x(\d+)\] (.*)$")
 SCREENS = ["01", "02A", "02B", "02C", "03", "04", "05", "06", "07", "08", "09", "10", "11",
            "12", "13", "14", "15", "16", "17", "18A", "18B", "18C", "19"]
 MARKERS = {
-    "01": "ARAHIN", "02A": "Plan your journey", "02B": "Discover places", "02C": "Let Arahin guide",
+    "01": "ARAHIN", "02A": "Rencanakan perjalananmu", "02B": "Temukan tempat", "02C": "Biar Arahin antar",
     "03": "Selamat datang di Arahin", "04": "Mau ke mana?", "05": "Tempat yang layak disinggahi",
     "06": "Rumah", "07": "Fasilitas", "08": "Mulai navigasi", "09": "Akhiri navigasi",
     "10": "Rentang waktu", "11": "Rencana perjalananmu", "12": "OpenStreetMap", "13": "Area tersedia",

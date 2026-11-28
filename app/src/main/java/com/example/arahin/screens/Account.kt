@@ -179,7 +179,7 @@ fun Profile15(onNavigate: (String) -> Unit) {
             Glass(Modifier.fillMaxWidth().height(180.dp), shape = RoundedCornerShape(20.dp)) {
                 Column(Modifier.fillMaxSize()) {
                     listOf(
-                        Pair("Notifications", ""),
+                        Pair("Pemberitahuan", "Nonaktif"),
                         Pair("Location", ""),
                         Pair("Preferensi navigasi", ""),
                         Pair("Peta offline", ""),

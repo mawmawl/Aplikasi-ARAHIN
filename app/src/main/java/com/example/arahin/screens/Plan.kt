@@ -188,7 +188,7 @@ fun TripPlan11(onNavigate: (String) -> Unit) {
                     Column(Modifier.fillMaxSize().padding(16.dp)) {
                         Text("Setengah hari di Purwokerto", tabular(18, FontWeight.Bold), Color(0xFFFAFAF7))
                         Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            listOf("4h 15m", "3 stops", "12.6 km").forEach { chip ->
+                            listOf("4 jam 15 mnt", "3 titik", "12,6 km").forEach { chip ->
                                 Box(
                                     Modifier.clip(RoundedCornerShape(8.dp)).background(Color(0xFFFAFAF7))
                                         .padding(horizontal = 10.dp, vertical = 4.dp),
