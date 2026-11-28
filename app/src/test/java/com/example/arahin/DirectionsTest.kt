@@ -4,6 +4,7 @@ import com.example.arahin.data.Directions
 import com.example.arahin.data.RouteStep
 import com.example.arahin.data.Routing
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -134,6 +135,25 @@ class DirectionsTest {
         assertEquals(0.0, last.second, 1e-9)
 
         assertEquals(null, Directions.current(emptyList(), 10.0))
+    }
+
+    @Test
+    fun `straying from the line is measured against the segments`() {
+        // A dead-straight 2 km run north; vertices every ~1,1 km.
+        val points = listOf(-7.4200 to 109.2400, -7.4300 to 109.2400, -7.4400 to 109.2400)
+        // On the line, exactly at a vertex and halfway between two.
+        assertEquals(0.0, Directions.distanceToRouteMetres(points, -7.4300 to 109.2400), 1.0)
+        assertEquals(0.0, Directions.distanceToRouteMetres(points, -7.4250 to 109.2400), 1.5)
+        assertFalse(Directions.isOffRoute(points, -7.4250 to 109.2400))
+        // 130 m to the east: off the line, and the distance is the perpendicular, not to a vertex.
+        val off = Directions.distanceToRouteMetres(points, -7.4250 to 109.2412)
+        assertTrue("harus ~130 m, ternyata $off", off in 100.0..160.0)
+        assertTrue(Directions.isOffRoute(points, -7.4250 to 109.2412))
+        // 40 m off is still "on the road" for guidance purposes.
+        assertFalse(Directions.isOffRoute(points, -7.4250 to 109.24037))
+        // Beyond the last vertex the distance must still be finite (the segment end).
+        val past = Directions.distanceToRouteMetres(points, -7.4500 to 109.2400)
+        assertTrue("melewati ujung rute harus tetap terukur, dapat $past", past in 1_000.0..1_300.0)
     }
 
     @Test

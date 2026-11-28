@@ -73,7 +73,15 @@ fun RoutePreview08(onNavigate: (String) -> Unit) {
     val origin = state.origin
     var route by remember { mutableStateOf<com.example.arahin.data.RouteResult?>(null) }
     var routed by remember { mutableStateOf(false) }
-    LaunchedEffect(state.routeMode, destination.id) {
+    // The route used to be fetched once, keyed only on the destination: after the rider moved, the tile
+    // still showed the distance from the old position. Re-fetch once they have actually gone somewhere
+    // (>50 m, so GPS jitter does not hammer the server) or when they ask for a recalculation.
+    var routeOrigin by remember { mutableStateOf(origin) }
+    var recalculate by remember { mutableStateOf(0) }
+    LaunchedEffect(origin) {
+        if (com.example.arahin.data.Routing.haversine(routeOrigin, origin) > 50.0) routeOrigin = origin
+    }
+    LaunchedEffect(state.routeMode, destination.id, routeOrigin, recalculate) {
         val target = destination.latLng()
         if (target == null) {
             // No coordinates means no route: better an empty value than a made-up "0 m".
@@ -83,7 +91,7 @@ fun RoutePreview08(onNavigate: (String) -> Unit) {
         }
         val walking = com.example.arahin.data.Routing.isEstimatedTime(state.routeMode)
         val computed = withContext(Dispatchers.IO) {
-            com.example.arahin.data.Routing.route(origin, target, state.routeMode, withSteps = true)
+            com.example.arahin.data.Routing.route(routeOrigin, target, state.routeMode, withSteps = true)
         }
         // On foot the road geometry still comes from the router, but the time is our own estimate.
         val adjusted = computed?.let {
@@ -260,7 +268,15 @@ fun SmartNavigation09(onNavigate: (String) -> Unit) {
     val origin = state.origin
     var route by remember { mutableStateOf<com.example.arahin.data.RouteResult?>(null) }
     var routed by remember { mutableStateOf(false) }
-    LaunchedEffect(state.routeMode, destination.id) {
+    // The route used to be fetched once, keyed only on the destination: after the rider moved, the tile
+    // still showed the distance from the old position. Re-fetch once they have actually gone somewhere
+    // (>50 m, so GPS jitter does not hammer the server) or when they ask for a recalculation.
+    var routeOrigin by remember { mutableStateOf(origin) }
+    var recalculate by remember { mutableStateOf(0) }
+    LaunchedEffect(origin) {
+        if (com.example.arahin.data.Routing.haversine(routeOrigin, origin) > 50.0) routeOrigin = origin
+    }
+    LaunchedEffect(state.routeMode, destination.id, routeOrigin, recalculate) {
         val target = destination.latLng()
         if (target == null) {
             // No coordinates means no route: better an empty value than a made-up "0 m".
@@ -270,7 +286,7 @@ fun SmartNavigation09(onNavigate: (String) -> Unit) {
         }
         val walking = com.example.arahin.data.Routing.isEstimatedTime(state.routeMode)
         val computed = withContext(Dispatchers.IO) {
-            com.example.arahin.data.Routing.route(origin, target, state.routeMode, withSteps = true)
+            com.example.arahin.data.Routing.route(routeOrigin, target, state.routeMode, withSteps = true)
         }
         // On foot the geometry is still the road route, but the time is estimated here, and there are no
         // turn-by-turn manoeuvres for walking on this server, so none are shown.
@@ -282,7 +298,7 @@ fun SmartNavigation09(onNavigate: (String) -> Unit) {
                 )
             } else it
         }
-        route = adjusted ?: com.example.arahin.data.Routing.fallback(origin, target, state.routeMode)
+        route = adjusted ?: com.example.arahin.data.Routing.fallback(routeOrigin, target, state.routeMode)
         routed = computed != null
     }
     // Turn-by-turn: how far along the route the rider already is, which manoeuvre that is, and the
@@ -293,6 +309,12 @@ fun SmartNavigation09(onNavigate: (String) -> Unit) {
     }
     val currentStep = remember(steps, travelled) { Directions.current(steps, travelled) }
     val upcomingSteps = remember(steps, travelled) { Directions.upcoming(steps, travelled, 3) }
+    // Guidance is only true while the rider is on the line: 3,5 km off-route the card used to keep
+    // announcing turns they are nowhere near. Off the route it says so and offers a recalculation.
+    val offRouteM = remember(route, origin) {
+        route?.points?.let { Directions.distanceToRouteMetres(it, origin) } ?: 0.0
+    }
+    val offRoute = offRouteM > Directions.OFF_ROUTE_M
     // The camera follows a point part-way along the real route, so the line runs "up" the map.
     val camera = route?.points?.let { points ->
         // Brackets matter: `points.size / 3.coerceAtLeast(1)` clamps the 3, not the quotient, which
@@ -352,7 +374,14 @@ fun SmartNavigation09(onNavigate: (String) -> Unit) {
                     }
                 }
             }
-            currentStep?.let { (step, left) ->
+            if (offRoute) {
+                OffRouteCard(
+                    metresAway = offRouteM,
+                    onRecalculate = { recalculate++ },
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                )
+                VSpace(6.dp)
+            } else currentStep?.let { (step, left) ->
                 ManoeuvreCard(step, left, Modifier.fillMaxWidth().padding(horizontal = 16.dp))
                 VSpace(6.dp)
             }
@@ -384,7 +413,7 @@ fun SmartNavigation09(onNavigate: (String) -> Unit) {
                             )
                         }
                     }
-                    if (upcomingSteps.isNotEmpty()) {
+                    if (upcomingSteps.isNotEmpty() && !offRoute) {
                         VSpace(12.dp)
                         Box(Modifier.fillMaxWidth().height(1.dp).background(p.divider))
                         VSpace(8.dp)
@@ -464,6 +493,46 @@ fun ManoeuvreCard(
                     Directions.aheadLabel(metresLeft),
                     tabular(11), p.ink2, Modifier.padding(top = 2.dp),
                 )
+            }
+        }
+    }
+}
+
+/** Test tag for the off-route card, so a device test can assert the app admits it lost the route. */
+const val OFF_ROUTE_TEST_TAG = "off-route-card"
+
+/**
+ * Shown instead of a manoeuvre when the position is far from the drawn route. Saying "kamu di luar rute"
+ * is the honest answer; inventing a turn 3 km away is how a navigation app sends someone the wrong way.
+ */
+@Composable
+fun OffRouteCard(
+    metresAway: Double,
+    onRecalculate: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val p = LocalPalette.current
+    Glass(modifier.testTag(OFF_ROUTE_TEST_TAG), shape = RoundedCornerShape(20.dp)) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).background(p.sub),
+                contentAlignment = Alignment.Center,
+            ) { VIcon("cloudOff", 20.dp, p.terra, 2f) }
+            HSpace(12.dp)
+            Column(Modifier.weight(1f)) {
+                Text("Kamu di luar rute", tabular(15, FontWeight.SemiBold, 1.25f), p.ink1)
+                Text(
+                    "${Directions.distanceLabel(metresAway)} dari garis rute · kembali ke garis hijau " +
+                        "atau hitung ulang",
+                    tabular(11), p.ink2, Modifier.padding(top = 2.dp),
+                )
+            }
+            HSpace(8.dp)
+            SecondaryButton("Hitung ulang", Modifier.height(36.dp), height = 36.dp, fontSize = 11) {
+                onRecalculate()
             }
         }
     }
