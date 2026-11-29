@@ -92,7 +92,9 @@ fun RoutePreview08(onNavigate: (String) -> Unit) {
         }
         val walking = com.example.arahin.data.Routing.isEstimatedTime(state.routeMode)
         val computed = withContext(Dispatchers.IO) {
-            com.example.arahin.data.Routing.route(routeOrigin, target, state.routeMode, withSteps = true)
+            com.example.arahin.data.Routing.route(
+                routeOrigin, target, state.routeMode, withSteps = true, withSegments = true,
+            )
         }
         // On foot the road geometry still comes from the router, but the time is our own estimate.
         val adjusted = computed?.let {
@@ -121,12 +123,23 @@ fun RoutePreview08(onNavigate: (String) -> Unit) {
     val nowHour = remember { java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY) }
     val plannedHour = if (state.departHour < 0) nowHour else state.departHour
     val baseSeconds = route?.durationSeconds ?: 0.0
-    val plannedSeconds = com.example.arahin.data.Traffic.durationSeconds(baseSeconds, plannedHour)
+    // Each mode answers from the same road line, but not with the same time: the motorcycle figure is a
+    // per-stretch model (no server offers a motorcycle route), walking is computed locally.
+    val motorcycle = route?.let { com.example.arahin.data.Motorcycle.estimate(it) }
+    val modeSeconds = when (state.routeMode) {
+        com.example.arahin.data.Motorcycle.MODE -> motorcycle?.durationSeconds ?: baseSeconds
+        com.example.arahin.data.Routing.MODE_WALK ->
+            com.example.arahin.data.Routing.walkDurationSeconds(route?.distanceMeters ?: 0.0)
+        else -> baseSeconds
+    }
+    val plannedSeconds = com.example.arahin.data.Traffic.durationSeconds(modeSeconds, plannedHour)
     val plannedLabel = if (baseSeconds > 0) {
         com.example.arahin.data.Traffic.minutesLabel(plannedSeconds)
     } else {
         route?.durationLabel ?: "…"
     }
+    // Only the quietest-departure advice needs the car figure; it stays as the baseline for comparison.
+    val motoLabel = motorcycle?.let { com.example.arahin.data.Motorcycle.label(it.durationSeconds) }
     val bestDeparture = com.example.arahin.data.Traffic.bestDeparture(baseSeconds)
     val detour = route?.let {
         com.example.arahin.data.Traffic.detourFactor(
@@ -230,6 +243,7 @@ fun RoutePreview08(onNavigate: (String) -> Unit) {
                         listOf(
                             com.example.arahin.data.Routing.MODE_DRIVE to
                                 (route?.durationLabel ?: "..."),
+                            com.example.arahin.data.Motorcycle.MODE to (motoLabel ?: "..."),
                             com.example.arahin.data.Routing.MODE_WALK to
                                 (route?.let {
                                     com.example.arahin.data.Routing.walkDurationSeconds(it.distanceMeters)
@@ -258,7 +272,14 @@ fun RoutePreview08(onNavigate: (String) -> Unit) {
                                 }
                             }
                         Text(
-                            "Motor memakai jalur mobil · waktu jalan kaki = estimasi",
+                            if (state.routeMode == com.example.arahin.data.Motorcycle.MODE) {
+                                com.example.arahin.data.Motorcycle.NOTE +
+                                    (motorcycle?.takeIf { it.usable }?.let {
+                                        " · " + com.example.arahin.data.Motorcycle.congestedLabel(it)
+                                    } ?: " · belum bisa dihitung")
+                            } else {
+                                "Motor: model kecepatan per ruas · jalan kaki: estimasi"
+                            },
                             tabular(10), p.ink2, Modifier.padding(top = 6.dp),
                         )
                     }
@@ -357,7 +378,9 @@ fun SmartNavigation09(onNavigate: (String) -> Unit) {
         }
         val walking = com.example.arahin.data.Routing.isEstimatedTime(state.routeMode)
         val computed = withContext(Dispatchers.IO) {
-            com.example.arahin.data.Routing.route(routeOrigin, target, state.routeMode, withSteps = true)
+            com.example.arahin.data.Routing.route(
+                routeOrigin, target, state.routeMode, withSteps = true, withSegments = true,
+            )
         }
         // On foot the geometry is still the road route, but the time is estimated here, and there are no
         // turn-by-turn manoeuvres for walking on this server, so none are shown.
@@ -391,9 +414,16 @@ fun SmartNavigation09(onNavigate: (String) -> Unit) {
     // crashed the screen on the first recomposition.
     val nowHourNav = remember { java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY) }
     val plannedHour = if (state.departHour < 0) nowHourNav else state.departHour
-    val plannedLabel = route?.let {
+    val plannedLabel = route?.let { r ->
+        val baseForMode = when (state.routeMode) {
+            com.example.arahin.data.Motorcycle.MODE ->
+                com.example.arahin.data.Motorcycle.estimate(r).durationSeconds
+            com.example.arahin.data.Routing.MODE_WALK ->
+                com.example.arahin.data.Routing.walkDurationSeconds(r.distanceMeters)
+            else -> r.durationSeconds
+        }
         com.example.arahin.data.Traffic.minutesLabel(
-            com.example.arahin.data.Traffic.durationSeconds(it.durationSeconds, plannedHour),
+            com.example.arahin.data.Traffic.durationSeconds(baseForMode, plannedHour),
         )
     } ?: "..."
     // The camera follows a point part-way along the real route, so the line runs "up" the map.

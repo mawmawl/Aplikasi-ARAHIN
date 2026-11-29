@@ -329,6 +329,7 @@ fun Settings17(onNavigate: (String) -> Unit) {
                     "Mode perjalanan",
                     listOf(
                         com.example.arahin.data.Routing.MODE_DRIVE,
+                        com.example.arahin.data.Motorcycle.MODE,
                         com.example.arahin.data.Routing.MODE_WALK,
                     ),
                     state.routeMode,

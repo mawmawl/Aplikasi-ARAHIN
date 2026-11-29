@@ -19,11 +19,19 @@ data class RouteStep(
 )
 
 /** A computed route: real road geometry plus the numbers the UI shows. */
+/** One stretch of road with the router's own time for it: the raw material for a speed model. */
+data class RouteSegment(val distanceMeters: Double, val durationSeconds: Double) {
+    /** km/h, guarded against a zero-length stretch. */
+    val kmh: Double
+        get() = if (durationSeconds <= 0.0) 0.0 else distanceMeters / durationSeconds * 3.6
+}
+
 data class RouteResult(
     val points: List<Pair<Double, Double>>,   // lat, lng
     val distanceMeters: Double,
     val durationSeconds: Double,
     val steps: List<RouteStep> = emptyList(),
+    val segments: List<RouteSegment> = emptyList(),
 ) {
     val distanceLabel: String
         get() = if (distanceMeters >= 1000) {
@@ -74,12 +82,14 @@ object Routing {
         to: Pair<Double, Double>,
         profile: String,
         steps: Boolean = false,
+        segments: Boolean = false,
     ): String =
         String.format(
             Locale.US,
-            "%s/%s/%.6f,%.6f;%.6f,%.6f?overview=full&geometries=geojson&steps=%s",
+            "%s/%s/%.6f,%.6f;%.6f,%.6f?overview=full&geometries=geojson&steps=%s%s",
             BASE, profileFor(profile), from.second, from.first, to.second, to.first,
             steps.toString(),
+            if (segments) "&annotations=duration,distance" else "",
         )
 
     /** Parse an OSRM response. Kept separate so it can be unit-tested without a network. */
@@ -99,6 +109,7 @@ object Routing {
             distanceMeters = route.optDouble("distance"),
             durationSeconds = route.optDouble("duration"),
             steps = parseSteps(route),
+            segments = parseSegments(route),
         )
     }
 
@@ -115,6 +126,20 @@ object Routing {
             "%s/%s/%s?overview=full&geometries=geojson&steps=false",
             BASE, profileFor(profile), path,
         )
+    }
+
+    /** Per-stretch timing from `annotations`, empty when the request did not ask for it. */
+    private fun parseSegments(route: JSONObject): List<RouteSegment> {
+        val leg = route.optJSONArray("legs")?.optJSONObject(0) ?: return emptyList()
+        val annotation = leg.optJSONObject("annotation") ?: return emptyList()
+        val durations = annotation.optJSONArray("duration") ?: return emptyList()
+        val distances = annotation.optJSONArray("distance") ?: return emptyList()
+        val n = minOf(durations.length(), distances.length())
+        val out = ArrayList<RouteSegment>(n)
+        for (i in 0 until n) {
+            out.add(RouteSegment(distances.optDouble(i), durations.optDouble(i)))
+        }
+        return out
     }
 
     /** Manoeuvres of the first leg; an empty list when the server did not send them. */
@@ -144,7 +169,8 @@ object Routing {
         to: Pair<Double, Double>,
         mode: String,
         withSteps: Boolean = false,
-    ): RouteResult? = fetch(url(from, to, mode, withSteps))
+        withSegments: Boolean = false,
+    ): RouteResult? = fetch(url(from, to, mode, withSteps, withSegments))
 
     fun routeThrough(points: List<Pair<Double, Double>>, mode: String): RouteResult? {
         if (points.size < 2) return null

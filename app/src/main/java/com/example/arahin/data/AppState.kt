@@ -265,7 +265,7 @@ class ArahinState {
         routeMode = prefs.getString("routeMode", routeMode) ?: routeMode
         departHour = prefs.getInt("departHour", departHour)
         // Older builds stored "Car"/"Motorcycle"/"Walking"/"Transit"; keep only the two real modes.
-        if (routeMode !in setOf("Mobil", "Jalan kaki")) routeMode = "Mobil"
+        if (routeMode !in setOf("Mobil", "Motor", "Jalan kaki")) routeMode = "Mobil"
         plannerWindow = prefs.getString("plannerWindow", plannerWindow) ?: plannerWindow
         plannerStops = prefs.getInt("plannerStops", plannerStops)
         plannerPrompt = prefs.getString("plannerPrompt", plannerPrompt) ?: plannerPrompt
