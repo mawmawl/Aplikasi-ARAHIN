@@ -25,8 +25,14 @@ MARKERS = {
     "06": "Rumah", "07": "Fasilitas", "08": "Mulai navigasi", "09": "Akhiri navigasi",
     "10": "Rentang waktu", "11": "Rencana perjalananmu", "12": "OpenStreetMap", "13": "Area tersedia",
     "14": "Favorit", "15": "ARAHIN KAMU", "16": "Riwayat perjalanan", "17": "PERJALANAN",
-    "18A": "offline", "18B": "Belum ada tempat tersimpan", "18C": "Belum ada rencana perjalanan",
     "19": "Prediksi Bahan Bakar",
+}
+# Screens whose content depends on what is in the database: the empty state only shows while there is no
+# saved place / no trip, so a run that inherited favourites used to fail here. Any of these markers counts.
+ALTERNATIVE_MARKERS = {
+    "18A": ["offline", "Peta offline", "Tersedia offline"],
+    "18B": ["Belum ada tempat tersimpan", "Favorit", "Tempat yang ingin kamu simpan"],
+    "18C": ["Belum ada rencana perjalanan", "Riwayat perjalanan", "Setengah hari"],
 }
 # Our retired 132dp indicator: 132dp * (1080px / 411dp) ≈ 347 px, centred. The system gesture pill
 # is narrower (~284px) and full-width bottom buttons are wider (>600px), so only the 320..450px band
@@ -74,9 +80,9 @@ def main():
         text = " ".join(t for _, t in rows)
         if "9:41" in text:
             problems.append("%s: fake status bar still drawn (%s)" % (sid, "9:41"))
-        marker = MARKERS[sid]
-        if marker.lower() not in text.lower():
-            problems.append("%s: expected content missing (looked for %r)" % (sid, marker))
+        acceptable = ALTERNATIVE_MARKERS.get(sid) or [MARKERS[sid]]
+        if not any(m.lower() in text.lower() for m in acceptable):
+            problems.append("%s: expected content missing (looked for any of %r)" % (sid, acceptable))
         width, y = dark_run_bottom(path)
         if INDICATOR_MIN_PX <= width <= INDICATOR_MAX_PX:
             problems.append("%s: %dpx dark bar at y=%d in the bottom rows (home-indicator line?)"
