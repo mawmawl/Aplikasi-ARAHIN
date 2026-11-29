@@ -56,6 +56,29 @@ def _ocr(path):
     return sh([os.path.join(os.path.dirname(os.path.abspath(__file__)), "ocr"), path]).stdout
 
 
+# Only the dialog's own sentence counts. An earlier version also matched "Wait"/"Close app" and flagged
+# every screen as broken, because those words appear in ordinary UI text.
+ANR_MARKERS = ("isn't responding", "isn\u2019t responding", "tidak merespons", "isn't responding.")
+
+
+def anr_on_screen(path):
+    """True when a system ANR dialog covers the app.
+
+    A long-lived emulator starts throwing "System UI isn't responding"; the dialog then sits on top of
+    every screenshot and the screens look empty. Capture that fact instead of blaming the app.
+    """
+    text = _ocr(path).lower()
+    return any(m.lower() in text for m in ANR_MARKERS)
+
+
+def dismiss_anr():
+    """Tap the ANR dialog's "Wait" so the app keeps running (Close app would kill it)."""
+    sh([ADB, "shell", "input", "keyevent", "KEYCODE_BACK"])
+    time.sleep(1.0)
+    sh([ADB, "shell", "input", "tap", "320", "1330"])   # "Wait" button of the system dialog
+    time.sleep(1.5)
+
+
 def wait_for_content(screen, png, timeout=20.0):
     """Shoot the screen only once its own content is on screen.
 
@@ -70,12 +93,22 @@ def wait_for_content(screen, png, timeout=20.0):
     while time.time() < deadline:
         with open(png, "wb") as f:
             subprocess.run([ADB, "exec-out", "screencap", "-p"], stdout=f)
+        if anr_on_screen(png):
+            # SystemUI stalls when the script cycles 23 screens quickly. Dismiss its dialog and retry
+            # rather than losing the screen (and rather than reporting the app as broken).
+            print("  .. %s: dialog ANR, ditutup lalu ulangi" % screen)
+            dismiss_anr()
+            time.sleep(2.0)
+            continue
         text = _ocr(png)
         if any(m.lower() in text.lower() for m in wanted):
             return True
         time.sleep(2.0)
     print("  !! %s: konten (%r) tidak muncul dalam %.0fs" % (screen, wanted[:2], timeout))
     return False
+
+
+anr_seen = []
 
 
 def capture(screen, theme):
@@ -91,6 +124,8 @@ def capture(screen, theme):
         subprocess.run([ADB, "exec-out", "screencap", "-p"], stdout=f)
     size = os.path.getsize(png) if os.path.exists(png) else 0
     print("%-5s %-9s %7d bytes  drawn=%s content=%s" % (screen, theme, size, ok, drawn))
+    if anr_on_screen(png):
+        anr_seen.append(screen)
 
 
 def main():
@@ -100,6 +135,10 @@ def main():
             if screen in only:
                 capture(screen, theme)
     print("done ->", OUT)
+    if anr_seen:
+        print("!! dialog ANR pada layar: %s — restart emulator lalu ulangi" % ", ".join(anr_seen))
+        return 1
+    return 0
 
 
 if __name__ == "__main__":

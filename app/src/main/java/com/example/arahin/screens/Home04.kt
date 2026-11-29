@@ -86,10 +86,10 @@ fun Home04(onNavigate: (String) -> Unit) {
                     val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
                     Text(
                         when {
-                            hour < 11 -> "Good morning"
-                            hour < 15 -> "Good afternoon"
-                            hour < 19 -> "Good evening"
-                            else -> "Good night"
+                            hour < 11 -> "Selamat pagi"
+                            hour < 15 -> "Selamat siang"
+                            hour < 19 -> "Selamat sore"
+                            else -> "Selamat malam"
                         },
                         Ts.secondary, p.ink2,
                     )
