@@ -45,6 +45,7 @@ import com.example.arahin.design.HomeIndicator
 import com.example.arahin.design.LocalPalette
 import com.example.arahin.design.OsmMap
 import com.example.arahin.design.MapArt
+import com.example.arahin.design.PillChip
 import com.example.arahin.design.PrimaryButton
 import com.example.arahin.design.SecondaryButton
 import com.example.arahin.design.StatusBar
@@ -116,7 +117,24 @@ fun RoutePreview08(onNavigate: (String) -> Unit) {
             mapView.lng = mid.second
         }
     }
-    val etaText = route?.durationLabel ?: "…"
+    // Departure-time planning: the router gives one duration, the hour decides how much of it you feel.
+    val nowHour = remember { java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY) }
+    val plannedHour = if (state.departHour < 0) nowHour else state.departHour
+    val baseSeconds = route?.durationSeconds ?: 0.0
+    val plannedSeconds = com.example.arahin.data.Traffic.durationSeconds(baseSeconds, plannedHour)
+    val plannedLabel = if (baseSeconds > 0) {
+        com.example.arahin.data.Traffic.minutesLabel(plannedSeconds)
+    } else {
+        route?.durationLabel ?: "…"
+    }
+    val bestDeparture = com.example.arahin.data.Traffic.bestDeparture(baseSeconds)
+    val detour = route?.let {
+        com.example.arahin.data.Traffic.detourFactor(
+            it.distanceMeters,
+            com.example.arahin.data.Routing.haversine(routeOrigin, destination.latLng() ?: routeOrigin),
+        )
+    }
+    val etaText = route?.durationLabel ?: "..."
     val distText = route?.distanceLabel ?: "…"
     BackdropHost(
         backdrop = {
@@ -189,8 +207,18 @@ fun RoutePreview08(onNavigate: (String) -> Unit) {
                             )
                         }
                         Column(horizontalAlignment = Alignment.End) {
-                            Text(etaText, tabular(20, FontWeight.Bold), p.metric)
+                            // The estimate follows the chosen departure hour, and says which hour it is for.
+                            Text(plannedLabel, tabular(20, FontWeight.Bold), p.metric)
                             Text(distText, tabular(13, FontWeight.Medium), p.ink2)
+                            if (baseSeconds > 0.0 && state.departHour >= 0) {
+                                Text(
+                                    (if (com.example.arahin.data.Traffic.isBusy(plannedHour)) "jam sibuk "
+                                    else "lancar ") +
+                                        com.example.arahin.data.Traffic.hourLabel(plannedHour),
+                                    tabular(11, FontWeight.SemiBold),
+                                    if (com.example.arahin.data.Traffic.isBusy(plannedHour)) p.terra else p.metric,
+                                )
+                            }
                         }
                     }
                     Row(
@@ -231,6 +259,49 @@ fun RoutePreview08(onNavigate: (String) -> Unit) {
                             }
                         Text(
                             "Motor memakai jalur mobil · waktu jalan kaki = estimasi",
+                            tabular(10), p.ink2, Modifier.padding(top = 6.dp),
+                        )
+                    }
+                    // Departure-time planning: the same route costs more or less depending on when you leave.
+                    if (baseSeconds > 0.0) {
+                        Row(
+                            Modifier.fillMaxWidth().padding(top = 10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            PillChip(
+                                "Sekarang", active = state.departHour < 0, height = 30.dp, fontSize = 11,
+                                horizontalPadding = 11.dp,
+                            ) { state.departHour = -1 }
+                            com.example.arahin.data.Traffic.offeredHours.forEach { hour ->
+                                PillChip(
+                                    com.example.arahin.data.Traffic.hourLabel(hour),
+                                    active = state.departHour == hour, height = 30.dp, fontSize = 11,
+                                    horizontalPadding = 11.dp,
+                                ) { state.departHour = hour }
+                            }
+                        }
+                        // Advice is only honest if it names the alternative it beat, and by how much.
+                        bestDeparture?.let { (hour, seconds) ->
+                            val worst = com.example.arahin.data.Traffic.worstDeparture(baseSeconds)
+                            // Rounded, not truncated: 25,1 minus 19,2 minutes is 6, not 5.
+                            val saving = worst?.let {
+                                kotlin.math.round((it.second - seconds) / 60.0).toInt()
+                            } ?: 0
+                            Text(
+                                "Paling lancar ${com.example.arahin.data.Traffic.hourLabel(hour)} · " +
+                                    com.example.arahin.data.Traffic.minutesLabel(seconds) +
+                                    (worst?.let {
+                                        ", jam ${com.example.arahin.data.Traffic.hourLabel(it.first)} " +
+                                            com.example.arahin.data.Traffic.minutesLabel(it.second) +
+                                            " (selisih $saving menit)"
+                                    } ?: ""),
+                                tabular(11, FontWeight.SemiBold), p.metric, Modifier.padding(top = 8.dp),
+                            )
+                        }
+                        Text(
+                            "${route?.distanceLabel ?: "..."} · " +
+                                (detour?.let { com.example.arahin.data.Traffic.detourLabel(it) } ?: "-") +
+                                " · " + com.example.arahin.data.Traffic.MODEL_NOTE,
                             tabular(10), p.ink2, Modifier.padding(top = 6.dp),
                         )
                     }
@@ -315,6 +386,16 @@ fun SmartNavigation09(onNavigate: (String) -> Unit) {
         route?.points?.let { Directions.distanceToRouteMetres(it, origin) } ?: 0.0
     }
     val offRoute = offRouteM > Directions.OFF_ROUTE_M
+    // The navigation screen speaks the same departure hour the preview was planned for.
+    // remember() must be called unconditionally: doing it inside the if changed the slot order and
+    // crashed the screen on the first recomposition.
+    val nowHourNav = remember { java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY) }
+    val plannedHour = if (state.departHour < 0) nowHourNav else state.departHour
+    val plannedLabel = route?.let {
+        com.example.arahin.data.Traffic.minutesLabel(
+            com.example.arahin.data.Traffic.durationSeconds(it.durationSeconds, plannedHour),
+        )
+    } ?: "..."
     // The camera follows a point part-way along the real route, so the line runs "up" the map.
     val camera = route?.points?.let { points ->
         // Brackets matter: `points.size / 3.coerceAtLeast(1)` clamps the 3, not the quotient, which
@@ -364,7 +445,8 @@ fun SmartNavigation09(onNavigate: (String) -> Unit) {
                     HSpace(14.dp)
                     Column {
                         Text(
-                            "${destination.name} · ${route?.durationLabel ?: "…"} · ${route?.distanceLabel ?: "…"}",
+                            // Same hour as the preview, so the two screens never disagree.
+                            "${destination.name} · ${plannedLabel} · ${route?.distanceLabel ?: "…"}",
                             tabular(11), Color(0xFFE5EBDD), maxLines = 1, softWrap = false,
                         )
                         Text(
@@ -404,7 +486,7 @@ fun SmartNavigation09(onNavigate: (String) -> Unit) {
                         }
                         Column(horizontalAlignment = Alignment.End) {
                             Text(
-                                (route?.durationLabel ?: "…") + " ETA",
+                                plannedLabel + " ETA",
                                 tabular(18, FontWeight.Bold), p.metric,
                             )
                             Text(

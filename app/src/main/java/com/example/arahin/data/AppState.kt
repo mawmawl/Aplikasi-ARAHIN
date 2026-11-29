@@ -44,6 +44,8 @@ class ArahinState {
 
     // 08 route preview: which travel mode is selected
     var routeMode by mutableStateOf("Mobil")
+    /** Departure hour used for the time estimate; -1 means "now". */
+    var departHour by mutableStateOf(-1)
 
     // 10 planner
     var plannerWindow by mutableStateOf("Setengah hari")
@@ -222,6 +224,7 @@ class ArahinState {
             .putString("favFilter", favFilter)
             .putString("resultFilter", resultFilter)
             .putString("routeMode", routeMode)
+            .putInt("departHour", departHour)
             .putString("plannerWindow", plannerWindow)
             .putInt("plannerStops", plannerStops)
             .putString("plannerPrompt", plannerPrompt)
@@ -260,6 +263,7 @@ class ArahinState {
         resultFilter = prefs.getString("resultFilter", resultFilter) ?: resultFilter
         if (resultFilter !in RESULT_FILTERS) resultFilter = RESULT_FILTERS.first()
         routeMode = prefs.getString("routeMode", routeMode) ?: routeMode
+        departHour = prefs.getInt("departHour", departHour)
         // Older builds stored "Car"/"Motorcycle"/"Walking"/"Transit"; keep only the two real modes.
         if (routeMode !in setOf("Mobil", "Jalan kaki")) routeMode = "Mobil"
         plannerWindow = prefs.getString("plannerWindow", plannerWindow) ?: plannerWindow

@@ -91,10 +91,20 @@ def skip_onboarding():
 def main():
     skip_onboarding()
     launch("09", wait=20)
-    screen = texts(shot())
 
-    # The trip tile: destination, duration and distance from the device's own position.
-    tile = [t for t in screen if re.search(r"\bkm\b", t) and ("·" in t or "min" in t.lower())]
+    # The tile appears once the route has been fetched; poll instead of trusting one snapshot, otherwise
+    # a slow first paint reads as "no tile" (the route now also waits for the device's own position).
+    def tile_now():
+        return [t for t in texts(shot())
+                if re.search(r"\bkm\b", t) and ("·" in t or "•" in t or "menit" in t.lower())]
+
+    tile = []
+    for _ in range(6):
+        tile = tile_now()
+        if tile:
+            break
+        time.sleep(4)
+    screen = texts(shot())
     check("the trip tile shows destination, time and distance", bool(tile), str(tile[:2]))
 
     # The button row and the bottom sheet must still be there (the card sits between them).
