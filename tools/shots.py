@@ -44,24 +44,38 @@ def wait_for_frames(timeout=12.0, minimum=1):
     return False
 
 
+try:
+    from screen_markers import acceptable
+except ImportError:  # running from another cwd
+    import sys as _sys
+    _sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from screen_markers import acceptable
+
+
 def _ocr(path):
     return sh([os.path.join(os.path.dirname(os.path.abspath(__file__)), "ocr"), path]).stdout
 
 
-def wait_for_routing(screen, png, timeout=26.0):
-    """Screens 08/09/19 fetch a real route; shoot them only after the computed label appears, or the
-    board keeps a screenshot of the offline estimate."""
-    if screen not in ("08", "09", "19"):
-        return
+def wait_for_content(screen, png, timeout=20.0):
+    """Shoot the screen only once its own content is on screen.
+
+    Both the route screens (they fetch a real route) and the plain ones need this: a screenshot taken
+    during a transition frame is blank, and a blank board cell reads as a broken screen.
+    """
+    wanted = acceptable(screen)
+    if not wanted:
+        time.sleep(1.5)
+        return True
     deadline = time.time() + timeout
     while time.time() < deadline:
         with open(png, "wb") as f:
             subprocess.run([ADB, "exec-out", "screencap", "-p"], stdout=f)
         text = _ocr(png)
-        if "Rute tercepat" in text or "sekali jalan" in text or "OSRM" in text:
-            time.sleep(1.0)
-            return
+        if any(m.lower() in text.lower() for m in wanted):
+            return True
         time.sleep(2.0)
+    print("  !! %s: konten (%r) tidak muncul dalam %.0fs" % (screen, wanted[:2], timeout))
+    return False
 
 
 def capture(screen, theme):
@@ -72,11 +86,11 @@ def capture(screen, theme):
         "--es", "screen", screen, "--es", "theme", theme])
     ok = wait_for_frames()
     png = os.path.join(d, screen + ".png")
-    wait_for_routing(screen, png)
+    drawn = wait_for_content(screen, png)
     with open(png, "wb") as f:
         subprocess.run([ADB, "exec-out", "screencap", "-p"], stdout=f)
     size = os.path.getsize(png) if os.path.exists(png) else 0
-    print("%-5s %-9s %7d bytes  drawn=%s" % (screen, theme, size, ok))
+    print("%-5s %-9s %7d bytes  drawn=%s content=%s" % (screen, theme, size, ok, drawn))
 
 
 def main():

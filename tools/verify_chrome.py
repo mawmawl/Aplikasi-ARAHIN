@@ -17,26 +17,13 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SHOTS = os.path.join(ROOT, "build", "shots", "daylight")
 OCR = os.path.join(ROOT, "tools", "ocr")
 OCR_RE = re.compile(r"^\[(\d+),(\d+) (\d+)x(\d+)\] (.*)$")
-SCREENS = ["01", "02A", "02B", "02C", "03", "04", "05", "06", "07", "08", "09", "10", "11",
-           "12", "13", "14", "15", "16", "17", "18A", "18B", "18C", "19"]
-MARKERS = {
-    "01": "ARAHIN", "02A": "Rencanakan perjalananmu", "02B": "Temukan tempat", "02C": "Biar Arahin antar",
-    "03": "Selamat datang di Arahin", "04": "Mau ke mana?", "05": "Tempat yang layak disinggahi",
-    "06": "Rumah", "07": "Fasilitas", "08": "Mulai navigasi", "09": "Akhiri navigasi",
-    "10": "Rentang waktu", "11": "Rencana perjalananmu", "12": "OpenStreetMap", "13": "Area tersedia",
-    "14": "Favorit", "15": "ARAHIN KAMU", "16": "Riwayat perjalanan", "17": "PERJALANAN",
-    "19": "Prediksi Bahan Bakar",
-}
-# Screens whose content depends on what is in the database: the empty state only shows while there is no
-# saved place / no trip, so a run that inherited favourites used to fail here. Any of these markers counts.
-ALTERNATIVE_MARKERS = {
-    "18A": ["offline", "Peta offline", "Tersedia offline"],
-    "18B": ["Belum ada tempat tersimpan", "Favorit", "Tempat yang ingin kamu simpan"],
-    "18C": ["Belum ada rencana perjalanan", "Riwayat perjalanan", "Setengah hari"],
-}
-# Our retired 132dp indicator: 132dp * (1080px / 411dp) ≈ 347 px, centred. The system gesture pill
-# is narrower (~284px) and full-width bottom buttons are wider (>600px), so only the 320..450px band
-# is suspicious.
+try:
+    from screen_markers import SCREENS, MARKERS, acceptable
+except ImportError:  # running from another cwd
+    import sys as _sys, os as _os
+    _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))
+    from screen_markers import SCREENS, MARKERS, acceptable
+
 INDICATOR_MIN_PX, INDICATOR_MAX_PX = 320, 450
 
 
@@ -80,9 +67,9 @@ def main():
         text = " ".join(t for _, t in rows)
         if "9:41" in text:
             problems.append("%s: fake status bar still drawn (%s)" % (sid, "9:41"))
-        acceptable = ALTERNATIVE_MARKERS.get(sid) or [MARKERS[sid]]
-        if not any(m.lower() in text.lower() for m in acceptable):
-            problems.append("%s: expected content missing (looked for any of %r)" % (sid, acceptable))
+        wanted = acceptable(sid)
+        if wanted and not any(m.lower() in text.lower() for m in wanted):
+            problems.append("%s: expected content missing (looked for any of %r)" % (sid, wanted))
         width, y = dark_run_bottom(path)
         if INDICATOR_MIN_PX <= width <= INDICATOR_MAX_PX:
             problems.append("%s: %dpx dark bar at y=%d in the bottom rows (home-indicator line?)"
