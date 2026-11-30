@@ -221,7 +221,7 @@ fun Login03(onNavigate: (String) -> Unit) {
                 }
                 Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.weight(1f).height(1.dp).background(p.divider))
-                    Text("or", tabular(12), p.ink2, Modifier.padding(horizontal = 12.dp))
+                    Text("atau", tabular(12), p.ink2, Modifier.padding(horizontal = 12.dp))
                     Box(Modifier.weight(1f).height(1.dp).background(p.divider))
                 }
                 SecondaryButton("Lanjutkan dengan Google", Modifier.fillMaxWidth()) { onNavigate("04") }
@@ -237,7 +237,7 @@ fun Login03(onNavigate: (String) -> Unit) {
                     when {
                         state.authBusy -> if (state.registerMode) "Membuat akun..." else "Masuk..."
                         state.registerMode -> "Daftar"
-                        else -> "Log In"
+                        else -> "Masuk"
                     },
                     Modifier.fillMaxWidth(),
                 ) {

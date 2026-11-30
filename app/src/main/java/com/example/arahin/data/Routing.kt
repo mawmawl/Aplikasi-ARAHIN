@@ -35,7 +35,9 @@ data class RouteResult(
 ) {
     val distanceLabel: String
         get() = if (distanceMeters >= 1000) {
-            String.format(Locale.US, "%.1f km", distanceMeters / 1000.0)
+            // Indonesian writes a decimal comma: "18,4 km". Locale.GERMANY is the closest stock locale that
+            // formats that way; the URL builder below keeps Locale.US, where the dot is syntax, not style.
+            String.format(Locale.GERMANY, "%.1f km", distanceMeters / 1000.0)
         } else {
             "${distanceMeters.toInt()} m"
         }
@@ -43,7 +45,7 @@ data class RouteResult(
     val durationLabel: String
         get() {
             val minutes = (durationSeconds / 60.0).toInt()
-            return if (minutes >= 60) "${minutes / 60}h ${minutes % 60}m" else "$minutes min"
+            return if (minutes >= 60) "${minutes / 60} jam ${minutes % 60} mnt" else "$minutes menit"
         }
 }
 

@@ -456,9 +456,9 @@ fun PoiDetail07(onNavigate: (String) -> Unit) {
                             // metrics strip
                             Card(Modifier.fillMaxWidth().padding(top = 14.dp).height(74.dp)) {
                                 Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
-                                    Metric(poi.distance, "Distance", p.ink1, Modifier.weight(1f))
+                                    Metric(poi.distance, "Jarak", p.ink1, Modifier.weight(1f))
                                     Box(Modifier.size(1.dp, 46.dp).background(p.divider))
-                                    Metric(poi.duration, "Est. travel", p.metric, Modifier.weight(1f))
+                                    Metric(poi.duration, "Perkiraan waktu", p.metric, Modifier.weight(1f))
                                     Box(Modifier.size(1.dp, 46.dp).background(p.divider))
                                     Metric("Purwokerto", "dari lokasimu", p.ink1, Modifier.weight(1f), 14)
                                 }
@@ -489,7 +489,7 @@ fun PoiDetail07(onNavigate: (String) -> Unit) {
                                     }
                                 }
                             }
-                            Text("Location", tabular(17, FontWeight.SemiBold), p.ink1, Modifier.padding(top = 18.dp))
+                            Text("Lokasi", tabular(17, FontWeight.SemiBold), p.ink1, Modifier.padding(top = 18.dp))
                             // The real map around the place, with its pin.
                             poi.latLng()?.let { coords ->
                                 com.example.arahin.design.OsmMapThumb(

@@ -118,17 +118,17 @@ fun Onboarding02A(onNavigate: (String) -> Unit) {
             }
             Glass(Modifier.align(Alignment.TopEnd).padding(top = 22.dp, end = 18.dp).size(176.dp, 64.dp), shape = RoundedCornerShape(16.dp)) {
                 Column(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 8.dp)) {
-                    Text("Destination", tabular(11), p.ink2)
-                    Text("Lokawisata Baturraden · 18.4 km", tabular(12, FontWeight.SemiBold), p.ink1, maxLines = 2)
+                    Text("Tujuan", tabular(11), p.ink2)
+                    Text("Lokawisata Baturraden · 18,4 km", tabular(12, FontWeight.SemiBold), p.ink1, maxLines = 2)
                 }
             }
             Box(
                 Modifier.align(Alignment.Center).clip(RoundedCornerShape(14.dp)).background(p.green)
                     .padding(horizontal = 14.dp, vertical = 6.dp),
-            ) { Text("32 min · Jl. Raya Baturraden", tabular(12, FontWeight.SemiBold), Color(0xFFFAFAF7)) }
+            ) { Text("32 menit · Jl. Raya Baturraden", tabular(12, FontWeight.SemiBold), Color(0xFFFAFAF7)) }
             Glass(Modifier.align(Alignment.BottomStart).padding(start = 22.dp, bottom = 22.dp).size(150.dp, 50.dp), shape = RoundedCornerShape(16.dp)) {
                 Column(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 8.dp)) {
-                    Text("Current Location", tabular(11), p.ink2)
+                    Text("Lokasi saat ini", tabular(11), p.ink2)
                     Text("Purwokerto", tabular(13, FontWeight.SemiBold), p.ink1)
                 }
             }
@@ -162,7 +162,7 @@ fun Onboarding02B(onNavigate: (String) -> Unit) {
                 Modifier.align(Alignment.TopStart).padding(start = 22.dp, top = 20.dp)
                     .clip(RoundedCornerShape(15.dp)).background(p.glass)
                     .padding(horizontal = 14.dp, vertical = 7.dp),
-            ) { Text("Along Jl. Prof. Dr. Suharso", tabular(12), p.ink1) }
+            ) { Text("Jl. Prof. Dr. Suharso", tabular(12), p.ink1) }
             Glass(Modifier.align(Alignment.BottomCenter).padding(bottom = 14.dp, start = 22.dp, end = 22.dp).fillMaxWidth().height(152.dp), shape = RoundedCornerShape(20.dp)) {
                 Column(Modifier.fillMaxSize().padding(14.dp)) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -196,7 +196,7 @@ fun Onboarding02C(onNavigate: (String) -> Unit) {
         skip = false,
         title = "Biar Arahin antar kamu ke sana.",
         body = "Dari rencana sampai navigasi, semua perjalanan di satu tempat.",
-        cta = "Get Started",
+        cta = "Mulai",
         ctaTarget = "03",
         onNavigate = onNavigate,
     ) {
@@ -226,7 +226,7 @@ fun Onboarding02C(onNavigate: (String) -> Unit) {
                                 Text("Titik 1 · Café", tabular(11, FontWeight.SemiBold), p.metric)
                                 Text("Quattro Cafe Purwokerto", tabular(14, FontWeight.SemiBold), maxLines = 1, softWrap = false)
                             }
-                            Text("45 min", tabular(11), p.ink2)
+                            Text("45 menit", tabular(11), p.ink2)
                         }
                     }
                 }
@@ -244,7 +244,7 @@ fun Onboarding02C(onNavigate: (String) -> Unit) {
                                 Text("Arrival · Wisata", tabular(11, FontWeight.SemiBold), Color(0xFFE5EBDD))
                                 Text("Kebun Raya Baturraden", tabular(14, FontWeight.SemiBold), Color(0xFFFAFAF7), maxLines = 1, softWrap = false)
                             }
-                            Text("ETA 14:40", tabular(11, FontWeight.SemiBold), Color(0xFFE5EBDD))
+                            Text("ETA 14.40", tabular(11, FontWeight.SemiBold), Color(0xFFE5EBDD))
                         }
                     }
                 }

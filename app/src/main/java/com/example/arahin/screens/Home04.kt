@@ -148,10 +148,10 @@ fun Home04(onNavigate: (String) -> Unit) {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Text("Purwokerto → Baturraden", tabular(14, FontWeight.SemiBold), p.ink1, Modifier.weight(1f), maxLines = 1)
                             HSpace(8.dp)
-                            Text("18.4 km", tabular(11, FontWeight.SemiBold), p.metric)
+                            Text("18,4 km", tabular(11, FontWeight.SemiBold), p.metric)
                         }
                         VSpace(2.dp)
-                        Text("Jl. Raya Baturraden · 32 min", tabular(12), p.ink2)
+                        Text("Jl. Raya Baturraden · 32 menit", tabular(12), p.ink2)
                         VSpace(8.dp)
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Box(Modifier.weight(1f).height(3.dp).clip(RoundedCornerShape(2.dp)).background(p.divider)) {
@@ -221,7 +221,7 @@ fun Home04(onNavigate: (String) -> Unit) {
                             Box(Modifier.padding(top = 6.dp).size(10.dp).clip(RoundedCornerShape(5.dp)).background(p.green))
                         }
                         Grow()
-                        Text("Banyumas · 32 min", tabular(11), Color(0xFF737A73))
+                        Text("Banyumas · 32 menit", tabular(11), Color(0xFF737A73))
                         VSpace(6.dp)
                         Row(
                             Modifier.clickable { state.gpsOn = !state.gpsOn },
@@ -293,7 +293,7 @@ fun Home04(onNavigate: (String) -> Unit) {
                         }
                         Grow()
                         Text("Rute berikutnya", tabular(12, FontWeight.SemiBold))
-                        Text("Baturraden · 32 min", tabular(10), p.ink2)
+                        Text("Baturraden · 32 menit", tabular(10), p.ink2)
                     }
                 }
             }

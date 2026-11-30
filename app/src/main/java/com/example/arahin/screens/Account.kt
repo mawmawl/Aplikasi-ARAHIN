@@ -155,7 +155,7 @@ fun Profile15(onNavigate: (String) -> Unit) {
                 Column(Modifier.fillMaxSize()) {
                     listOf(
                         Quad("heart", "Favorit", "${state.favorites.size} tersimpan", "14"),
-                        Quad("clock", "Riwayat perjalanan", "${state.tripHistory().size} journeys", "16"),
+                        Quad("clock", "Riwayat perjalanan", "${state.tripHistory().size} perjalanan", "16"),
                         Quad("route", "Rencana tersimpan", "Rangkaian setengah hari", "11"),
                         Quad("offline", "Peta tersimpan", if (state.offlineDownloaded) "Banyumas" else "Belum diunduh", "13"),
                     ).forEachIndexed { i, row ->
@@ -180,7 +180,7 @@ fun Profile15(onNavigate: (String) -> Unit) {
                 Column(Modifier.fillMaxSize()) {
                     listOf(
                         Pair("Pemberitahuan", "Nonaktif"),
-                        Pair("Location", ""),
+                        Pair("Lokasi", ""),
                         Pair("Preferensi navigasi", ""),
                         Pair("Peta offline", ""),
                         Pair("Bahasa", "Indonesia"),
