@@ -19,8 +19,10 @@ CLI = os.environ.get("FC_CLI", os.path.expanduser("~/.local/bin/figcraft-cli"))
 
 
 class FC:
-    def __init__(self, cli=CLI):
-        self.p = subprocess.Popen([cli, "mcp"], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+    def __init__(self, cli=CLI, attach=None):
+        """attach="7979" drives the OPEN app (the user watches); None runs headless on a file."""
+        args = [cli, "mcp"] + (["--attach", str(attach)] if attach else [])
+        self.p = subprocess.Popen(args, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                   stderr=subprocess.PIPE, text=True, bufsize=1)
         self.rid = 0
         self.path = None
