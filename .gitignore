@@ -5,3 +5,15 @@ local.properties
 .idea/
 .DS_Store
 tools/__pycache__/
+
+# Dokumen, desain, dan data mentah — tidak ikut repo aplikasi
+*.docx
+*.pdf
+/*.jpeg
+/*.png
+ERD.md
+LATAR_BELAKANG.md
+CRUD ARAHIN.md
+map/
+*.pmtiles
+*.figcraft
