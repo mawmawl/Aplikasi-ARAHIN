@@ -30,7 +30,7 @@ BLIP = "{http://schemas.openxmlformats.org/drawingml/2006/main}blip"
 SLOTS = {
     "E.1 Splash Screen": ("01", "01", "01 Layar Awal"),
     "E.2 Login": ("03", "03", "03 Masuk"),
-    "E.3 Register": ("03", "03", "03 Masuk (mode Daftar)"),
+    "E.3 Register": ("03b", "03_register", "03b Register"),
     "E.4 Home / Dashboard": ("04", "04", "04 Beranda"),
     "E.5 Tampilan Daftar Data": ("05", "05", "05 Jelajah"),
     "E.6 Form Tambah Data": ("11", "11", "11 Rencana Perjalanan"),
@@ -123,7 +123,10 @@ def main():
                 continue
             print(f"  {head}: desain={label} -> sel kiri")
             if not check:
-                fill_cell(obj.rows[1].cells[0], design, label)
+                # baris 1 kolom 0: gambar desain (label + tangkapan)
+                cell = obj.rows[1].cells[0]
+                cell.text = ""
+                fill_cell(cell, design, label)
             head = None
 
     # 4. E.9.x: one app screenshot paragraph -> full Desain/Implementasi block
@@ -140,7 +143,10 @@ def main():
                 caption = nxt.text.strip()
         if caption:
             key = caption.split()[0]
-            if key in EXTRA:
+            # lewati kalau blok desain+implementasi sudah ada tepat sebelum keterangan
+            before = items[i - 1][1] if i else None
+            already = before is not None and getattr(before, "_tbl", None) is not None
+            if key in EXTRA and not already:
                 targets.append((obj, caption, key))
     print(f"blok E.9 ditemukan: {len(targets)}")
 
