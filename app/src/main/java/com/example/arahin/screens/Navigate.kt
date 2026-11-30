@@ -115,9 +115,7 @@ fun RoutePreview08(onNavigate: (String) -> Unit) {
             mapView.lng = mid.second
         }
     }
-    // Departure time is read from the clock — the user should not have to tell the app what time it is.
-    val nowHour = remember { java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY) }
-    val plannedHour = nowHour
+
     val baseSeconds = route?.durationSeconds ?: 0.0
     // Each mode answers from the same road line, but not with the same time: the motorcycle figure is a
     // per-stretch model (no server offers a motorcycle route), walking is computed locally.
@@ -128,7 +126,7 @@ fun RoutePreview08(onNavigate: (String) -> Unit) {
             com.example.arahin.data.Routing.walkDurationSeconds(route?.distanceMeters ?: 0.0)
         else -> baseSeconds
     }
-    val plannedSeconds = com.example.arahin.data.Traffic.durationFor(state.routeMode, modeSeconds, plannedHour)
+    val plannedSeconds = modeSeconds
     val plannedLabel = if (baseSeconds > 0) {
         com.example.arahin.data.Traffic.minutesLabel(plannedSeconds)
     } else {
@@ -136,7 +134,6 @@ fun RoutePreview08(onNavigate: (String) -> Unit) {
     }
     // Only the quietest-departure advice needs the car figure; it stays as the baseline for comparison.
     val motoLabel = motorcycle?.let { com.example.arahin.data.Motorcycle.label(it.durationSeconds) }
-    val busyNow = com.example.arahin.data.Traffic.isBusy(plannedHour)
     val detour = route?.let {
         com.example.arahin.data.Traffic.detourFactor(
             it.distanceMeters,
@@ -219,41 +216,20 @@ fun RoutePreview08(onNavigate: (String) -> Unit) {
                             // The estimate follows the chosen departure hour, and says which hour it is for.
                             Text(plannedLabel, tabular(20, FontWeight.Bold), p.metric)
                             Text(distText, tabular(13, FontWeight.Medium), p.ink2)
-                            if (baseSeconds > 0.0) {
-                                Text(
-                                    (if (com.example.arahin.data.Traffic.isBusy(plannedHour)) "jam sibuk "
-                                    else "lancar ") +
-                                        com.example.arahin.data.Traffic.hourLabel(plannedHour),
-                                    tabular(11, FontWeight.SemiBold),
-                                    if (com.example.arahin.data.Traffic.isBusy(plannedHour)) p.terra else p.metric,
-                                )
-                            }
                         }
                     }
                     // Travel-mode selector: three equal segments, each showing the glyph, the name and the
                     // time that mode would take *at this hour*. The old row drew name and time on top of
                     // each other and clipped the last two chips on a narrow sheet.
                     if (baseSeconds > 0.0) {
+                        // Each figure is the one its own method produced — no hour factor on top, so the
+                        // number on the chip is the number the ETA uses.
                         val walkLabel = com.example.arahin.data.Traffic.minutesLabel(
-                            com.example.arahin.data.Traffic.durationFor(
-                                com.example.arahin.data.Routing.MODE_WALK,
-                                com.example.arahin.data.Routing.walkDurationSeconds(
-                                    route?.distanceMeters ?: 0.0,
-                                ),
-                                plannedHour,
-                            ),
+                            com.example.arahin.data.Routing.walkDurationSeconds(route?.distanceMeters ?: 0.0),
                         )
-                        val driveLabel = com.example.arahin.data.Traffic.minutesLabel(
-                            com.example.arahin.data.Traffic.durationFor(
-                                com.example.arahin.data.Routing.MODE_DRIVE, baseSeconds, plannedHour,
-                            ),
-                        )
+                        val driveLabel = com.example.arahin.data.Traffic.minutesLabel(baseSeconds)
                         val motorLabel = motorcycle?.let {
-                            com.example.arahin.data.Traffic.minutesLabel(
-                                com.example.arahin.data.Traffic.durationFor(
-                                    com.example.arahin.data.Motorcycle.MODE, it.durationSeconds, plannedHour,
-                                ),
-                            )
+                            com.example.arahin.data.Traffic.minutesLabel(it.durationSeconds)
                         } ?: "belum bisa"
                         Row(
                             Modifier.fillMaxWidth().padding(top = 14.dp),
@@ -296,13 +272,7 @@ fun RoutePreview08(onNavigate: (String) -> Unit) {
                             }),
                             tabular(10), p.ink2, Modifier.padding(top = 8.dp),
                         )
-                        Text(
-                            "Berangkat ${com.example.arahin.data.Traffic.hourLabel(plannedHour)} · " +
-                                (if (busyNow) "jam padat" else "jalan lancar") + " · " +
-                                (detour?.let { com.example.arahin.data.Traffic.detourLabel(it) } ?: "-") +
-                                " · " + com.example.arahin.data.Traffic.MODEL_NOTE,
-                            tabular(10), p.ink2, Modifier.padding(top = 3.dp),
-                        )
+
                     }
                     Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         SecondaryButton("Tambah titik", Modifier.weight(1f), height = 40.dp, fontSize = 13, icon = "plus", shape = RoundedCornerShape(12.dp)) { onNavigate("10") }
@@ -388,8 +358,6 @@ fun SmartNavigation09(onNavigate: (String) -> Unit) {
     }
     val offRoute = offRouteM > Directions.OFF_ROUTE_M
     // The navigation screen speaks the same departure hour the preview was planned for.
-    // The clock decides the hour, on both screens: nothing to choose, nothing to store.
-    val plannedHour = remember { java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY) }
     val plannedLabel = route?.let { r ->
         val baseForMode = when (state.routeMode) {
             com.example.arahin.data.Motorcycle.MODE ->
@@ -398,9 +366,7 @@ fun SmartNavigation09(onNavigate: (String) -> Unit) {
                 com.example.arahin.data.Routing.walkDurationSeconds(r.distanceMeters)
             else -> r.durationSeconds
         }
-        com.example.arahin.data.Traffic.minutesLabel(
-            com.example.arahin.data.Traffic.durationFor(state.routeMode, baseForMode, plannedHour),
-        )
+        com.example.arahin.data.Traffic.minutesLabel(baseForMode)
     } ?: "..."
     // The camera follows a point part-way along the real route, so the line runs "up" the map.
     val camera = route?.points?.let { points ->
