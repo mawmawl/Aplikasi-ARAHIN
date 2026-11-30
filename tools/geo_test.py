@@ -20,6 +20,12 @@ import os
 import re
 import subprocess
 import time
+try:
+    from apk import ensure_installed
+except ImportError:
+    import sys as _s, os as _o
+    _s.path.insert(0, _o.path.dirname(_o.path.abspath(__file__)))
+    from apk import ensure_installed
 
 ADB = os.path.expanduser("~/Library/Android/sdk/platform-tools/adb")
 PKG = "com.example.arahin"
@@ -123,6 +129,7 @@ def check(name, ok, detail=""):
 
 
 def main():
+    ensure_installed()
     # Location permission is granted as if the user had accepted the dialog.
     sh(["shell", "pm", "grant", PKG, "android.permission.ACCESS_FINE_LOCATION"])
     sh(["shell", "pm", "grant", PKG, "android.permission.ACCESS_COARSE_LOCATION"])

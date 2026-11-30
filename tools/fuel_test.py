@@ -18,6 +18,12 @@ import shutil
 import subprocess
 import tempfile
 import time
+try:
+    from apk import ensure_installed
+except ImportError:
+    import sys as _s, os as _o
+    _s.path.insert(0, _o.path.dirname(_o.path.abspath(__file__)))
+    from apk import ensure_installed
 
 ADB = os.path.expanduser("~/Library/Android/sdk/platform-tools/adb")
 PKG = "com.example.arahin"
@@ -189,6 +195,7 @@ def push_db(local):
 
 
 def main():
+    ensure_installed()
     tmp = tempfile.mkdtemp(prefix="fueltest-")
 
     # ------------------------------------- 1. put a schema-v1 database back, as an older install would

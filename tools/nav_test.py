@@ -18,6 +18,12 @@ import os
 import re
 import subprocess
 import time
+try:
+    from apk import ensure_installed
+except ImportError:
+    import sys as _s, os as _o
+    _s.path.insert(0, _o.path.dirname(_o.path.abspath(__file__)))
+    from apk import ensure_installed
 
 ADB = os.path.expanduser("~/Library/Android/sdk/platform-tools/adb")
 PKG = "com.example.arahin"
@@ -101,6 +107,7 @@ def skip_onboarding():
 
 
 def main():
+    ensure_installed()
     skip_onboarding()
     launch("09", wait=20)
 

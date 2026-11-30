@@ -15,6 +15,12 @@ import re
 import subprocess
 import tempfile
 import time
+try:
+    from apk import ensure_installed
+except ImportError:
+    import sys as _s, os as _o
+    _s.path.insert(0, _o.path.dirname(_o.path.abspath(__file__)))
+    from apk import ensure_installed
 
 ADB = os.path.expanduser("~/Library/Android/sdk/platform-tools/adb")
 PKG = "com.example.arahin"
@@ -154,6 +160,7 @@ def db_rows():
 
 
 def main():
+    ensure_installed()
     check("a fresh account is registered", register_account(), "register")
 
     launch("19", wait=18)

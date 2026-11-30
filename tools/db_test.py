@@ -17,6 +17,12 @@ import subprocess
 import sys
 import tempfile
 import time
+try:
+    from apk import ensure_installed
+except ImportError:
+    import sys as _s, os as _o
+    _s.path.insert(0, _o.path.dirname(_o.path.abspath(__file__)))
+    from apk import ensure_installed
 
 ADB = os.path.expanduser("~/Library/Android/sdk/platform-tools/adb")
 APK = "app/build/outputs/apk/debug/app-debug.apk"
@@ -144,6 +150,7 @@ def sql(db_path, query):
 
 
 def main():
+    ensure_installed()
     if not shutil.which("sqlite3"):
         print("sqlite3 not installed on the host — install it (brew install sqlite) and rerun")
         return 1
