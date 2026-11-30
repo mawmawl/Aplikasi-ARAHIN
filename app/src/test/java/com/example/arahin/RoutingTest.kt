@@ -42,7 +42,7 @@ class RoutingTest {
         assertEquals(7200.0, Routing.walkDurationSeconds(9000.0), 1.0)
         assertEquals(0.0, Routing.walkDurationSeconds(0.0), 1e-9)
         // 9 km on foot (2 jam) versus the driving fallback for the same leg (~17 min).
-        val drive = Routing.fallback(PURWOKERTO, baturraden, "Mobil")
+        val drive = Routing.fallback(PURWOKERTO, baturraden)
         val walkSeconds = Routing.walkDurationSeconds(drive.distanceMeters)
         assertTrue("jalan kaki harus lebih lama dari mobil", walkSeconds > drive.durationSeconds)
     }
@@ -90,10 +90,12 @@ class RoutingTest {
         val metres = Routing.haversine(PURWOKERTO, baturraden)
         assertTrue("expected ~8.8 km, got $metres", metres in 8_200.0..9_400.0)
 
-        val walk = Routing.fallback(PURWOKERTO, baturraden, "Jalan kaki")
-        val drive = Routing.fallback(PURWOKERTO, baturraden, "Mobil")
-        assertTrue("jalan kaki harus lebih lama", walk.durationSeconds > drive.durationSeconds)
-        assertTrue("jarak perkiraan harus lebih panjang dari garis lurus", walk.distanceMeters > metres)
+        val drive = Routing.fallback(PURWOKERTO, baturraden)
+        assertTrue("jarak perkiraan harus lebih panjang dari garis lurus", drive.distanceMeters > metres)
+        // The fallback is the car baseline for every mode; walking time is derived from the distance, not
+        // from the fallback itself (it used to carry the walking speed, which poisoned the car's time).
+        val walk = Routing.walkDurationSeconds(drive.distanceMeters)
+        assertTrue("jalan kaki harus lebih lama", walk > drive.durationSeconds * 4)
     }
 
     @Test

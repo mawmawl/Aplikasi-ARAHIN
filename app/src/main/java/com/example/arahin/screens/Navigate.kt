@@ -96,16 +96,12 @@ fun RoutePreview08(onNavigate: (String) -> Unit) {
                 routeOrigin, target, state.routeMode, withSteps = true, withSegments = true,
             )
         }
-        // On foot the road geometry still comes from the router, but the time is our own estimate.
-        val adjusted = computed?.let {
-            if (walking) {
-                it.copy(
-                    durationSeconds = com.example.arahin.data.Routing.walkDurationSeconds(it.distanceMeters),
-                    steps = emptyList(),
-                )
-            } else it
-        }
-        route = adjusted ?: com.example.arahin.data.Routing.fallback(origin, target, state.routeMode)
+        // On foot the road geometry still comes from the router, but the turn list is a car's turn list, so it
+        // is dropped. The duration is NOT overwritten: this route is the baseline every mode is measured
+        // against, and writing the walking time into it made "Mobil" show the walking figure (2,5 km read
+        // as 49 menit). Each mode derives its own time from the distance and the hour.
+        val adjusted = computed?.let { if (walking) it.copy(steps = emptyList()) else it }
+        route = adjusted ?: com.example.arahin.data.Routing.fallback(origin, target)
         routed = computed != null
     }
     val mapView = com.example.arahin.design.rememberMapViewState(origin.first, origin.second, 12f)
@@ -119,9 +115,9 @@ fun RoutePreview08(onNavigate: (String) -> Unit) {
             mapView.lng = mid.second
         }
     }
-    // Departure-time planning: the router gives one duration, the hour decides how much of it you feel.
+    // Departure time is read from the clock — the user should not have to tell the app what time it is.
     val nowHour = remember { java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY) }
-    val plannedHour = if (state.departHour < 0) nowHour else state.departHour
+    val plannedHour = nowHour
     val baseSeconds = route?.durationSeconds ?: 0.0
     // Each mode answers from the same road line, but not with the same time: the motorcycle figure is a
     // per-stretch model (no server offers a motorcycle route), walking is computed locally.
@@ -132,7 +128,7 @@ fun RoutePreview08(onNavigate: (String) -> Unit) {
             com.example.arahin.data.Routing.walkDurationSeconds(route?.distanceMeters ?: 0.0)
         else -> baseSeconds
     }
-    val plannedSeconds = com.example.arahin.data.Traffic.durationSeconds(modeSeconds, plannedHour)
+    val plannedSeconds = com.example.arahin.data.Traffic.durationFor(state.routeMode, modeSeconds, plannedHour)
     val plannedLabel = if (baseSeconds > 0) {
         com.example.arahin.data.Traffic.minutesLabel(plannedSeconds)
     } else {
@@ -140,7 +136,7 @@ fun RoutePreview08(onNavigate: (String) -> Unit) {
     }
     // Only the quietest-departure advice needs the car figure; it stays as the baseline for comparison.
     val motoLabel = motorcycle?.let { com.example.arahin.data.Motorcycle.label(it.durationSeconds) }
-    val bestDeparture = com.example.arahin.data.Traffic.bestDeparture(baseSeconds)
+    val busyNow = com.example.arahin.data.Traffic.isBusy(plannedHour)
     val detour = route?.let {
         com.example.arahin.data.Traffic.detourFactor(
             it.distanceMeters,
@@ -223,7 +219,7 @@ fun RoutePreview08(onNavigate: (String) -> Unit) {
                             // The estimate follows the chosen departure hour, and says which hour it is for.
                             Text(plannedLabel, tabular(20, FontWeight.Bold), p.metric)
                             Text(distText, tabular(13, FontWeight.Medium), p.ink2)
-                            if (baseSeconds > 0.0 && state.departHour >= 0) {
+                            if (baseSeconds > 0.0) {
                                 Text(
                                     (if (com.example.arahin.data.Traffic.isBusy(plannedHour)) "jam sibuk "
                                     else "lancar ") +
@@ -234,96 +230,78 @@ fun RoutePreview08(onNavigate: (String) -> Unit) {
                             }
                         }
                     }
-                    Row(
-                        Modifier.fillMaxWidth().padding(top = 14.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        // Only the modes the app can answer honestly: the road route for driving, and a
-                        // locally computed walking time. The old chips printed four invented times.
-                        listOf(
-                            com.example.arahin.data.Routing.MODE_DRIVE to
-                                (route?.durationLabel ?: "..."),
-                            com.example.arahin.data.Motorcycle.MODE to (motoLabel ?: "..."),
-                            com.example.arahin.data.Routing.MODE_WALK to
-                                (route?.let {
-                                    com.example.arahin.data.Routing.walkDurationSeconds(it.distanceMeters)
-                                        .let { s -> "${(s / 60).toInt()} min" }
-                                } ?: "..."),
-                        ).forEach { (mode, time) ->
+                    // Travel-mode selector: three equal segments, each showing the glyph, the name and the
+                    // time that mode would take *at this hour*. The old row drew name and time on top of
+                    // each other and clipped the last two chips on a narrow sheet.
+                    if (baseSeconds > 0.0) {
+                        val walkLabel = com.example.arahin.data.Traffic.minutesLabel(
+                            com.example.arahin.data.Traffic.durationFor(
+                                com.example.arahin.data.Routing.MODE_WALK,
+                                com.example.arahin.data.Routing.walkDurationSeconds(
+                                    route?.distanceMeters ?: 0.0,
+                                ),
+                                plannedHour,
+                            ),
+                        )
+                        val driveLabel = com.example.arahin.data.Traffic.minutesLabel(
+                            com.example.arahin.data.Traffic.durationFor(
+                                com.example.arahin.data.Routing.MODE_DRIVE, baseSeconds, plannedHour,
+                            ),
+                        )
+                        val motorLabel = motorcycle?.let {
+                            com.example.arahin.data.Traffic.minutesLabel(
+                                com.example.arahin.data.Traffic.durationFor(
+                                    com.example.arahin.data.Motorcycle.MODE, it.durationSeconds, plannedHour,
+                                ),
+                            )
+                        } ?: "belum bisa"
+                        Row(
+                            Modifier.fillMaxWidth().padding(top = 14.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            listOf(
+                                Triple(com.example.arahin.data.Routing.MODE_DRIVE, "car", driveLabel),
+                                Triple(com.example.arahin.data.Motorcycle.MODE, "motorcycle", motorLabel),
+                                Triple(com.example.arahin.data.Routing.MODE_WALK, "walk", walkLabel),
+                            ).forEach { (mode, icon, time) ->
                                 val active = state.routeMode == mode
-                                Box(
-                                    Modifier.weight(1f).height(52.dp)
+                                val ink = if (active) p.pillActiveInk else p.pillInk
+                                Column(
+                                    Modifier.weight(1f).height(64.dp)
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .background(if (active) p.pillActive else p.pill)
                                         .clickable { state.routeMode = mode }
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .background(if (active) p.pillActive else p.pill),
-                                    contentAlignment = Alignment.Center,
+                                        .padding(vertical = 8.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.Center,
                                 ) {
-                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                        Text(
-                                            mode,
-                                            tabular(12, FontWeight.SemiBold),
-                                            if (active) p.pillActiveInk else p.pillInk,
-                                        )
-                                        Text(
-                                            time, tabular(11),
-                                            if (active) p.pillActiveInk else p.pillInk,
-                                        )
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        VIcon(icon, 14.dp, ink, 1.9f)
+                                        HSpace(5.dp)
+                                        Text(mode, tabular(11, FontWeight.SemiBold), ink)
                                     }
+                                    Text(time, tabular(12, FontWeight.Bold), ink, Modifier.padding(top = 2.dp))
                                 }
                             }
+                        }
+                        // Two short lines instead of a paragraph: the numbers' sources, then the clock.
                         Text(
-                            if (state.routeMode == com.example.arahin.data.Motorcycle.MODE) {
-                                com.example.arahin.data.Motorcycle.NOTE +
+                            (if (state.routeMode == com.example.arahin.data.Motorcycle.MODE) {
+                                "Motor: waktu model per ruas" +
                                     (motorcycle?.takeIf { it.usable }?.let {
                                         " · " + com.example.arahin.data.Motorcycle.congestedLabel(it)
-                                    } ?: " · belum bisa dihitung")
+                                    } ?: "")
                             } else {
-                                "Motor: model kecepatan per ruas · jalan kaki: estimasi"
-                            },
-                            tabular(10), p.ink2, Modifier.padding(top = 6.dp),
+                                "Motor: model per ruas · jalan kaki: estimasi"
+                            }),
+                            tabular(10), p.ink2, Modifier.padding(top = 8.dp),
                         )
-                    }
-                    // Departure-time planning: the same route costs more or less depending on when you leave.
-                    if (baseSeconds > 0.0) {
-                        Row(
-                            Modifier.fillMaxWidth().padding(top = 10.dp),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            PillChip(
-                                "Sekarang", active = state.departHour < 0, height = 30.dp, fontSize = 11,
-                                horizontalPadding = 11.dp,
-                            ) { state.departHour = -1 }
-                            com.example.arahin.data.Traffic.offeredHours.forEach { hour ->
-                                PillChip(
-                                    com.example.arahin.data.Traffic.hourLabel(hour),
-                                    active = state.departHour == hour, height = 30.dp, fontSize = 11,
-                                    horizontalPadding = 11.dp,
-                                ) { state.departHour = hour }
-                            }
-                        }
-                        // Advice is only honest if it names the alternative it beat, and by how much.
-                        bestDeparture?.let { (hour, seconds) ->
-                            val worst = com.example.arahin.data.Traffic.worstDeparture(baseSeconds)
-                            // Rounded, not truncated: 25,1 minus 19,2 minutes is 6, not 5.
-                            val saving = worst?.let {
-                                kotlin.math.round((it.second - seconds) / 60.0).toInt()
-                            } ?: 0
-                            Text(
-                                "Paling lancar ${com.example.arahin.data.Traffic.hourLabel(hour)} · " +
-                                    com.example.arahin.data.Traffic.minutesLabel(seconds) +
-                                    (worst?.let {
-                                        ", jam ${com.example.arahin.data.Traffic.hourLabel(it.first)} " +
-                                            com.example.arahin.data.Traffic.minutesLabel(it.second) +
-                                            " (selisih $saving menit)"
-                                    } ?: ""),
-                                tabular(11, FontWeight.SemiBold), p.metric, Modifier.padding(top = 8.dp),
-                            )
-                        }
                         Text(
-                            "${route?.distanceLabel ?: "..."} · " +
+                            "Berangkat ${com.example.arahin.data.Traffic.hourLabel(plannedHour)} · " +
+                                (if (busyNow) "jam padat" else "jalan lancar") + " · " +
                                 (detour?.let { com.example.arahin.data.Traffic.detourLabel(it) } ?: "-") +
                                 " · " + com.example.arahin.data.Traffic.MODEL_NOTE,
-                            tabular(10), p.ink2, Modifier.padding(top = 6.dp),
+                            tabular(10), p.ink2, Modifier.padding(top = 3.dp),
                         )
                     }
                     Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -392,7 +370,7 @@ fun SmartNavigation09(onNavigate: (String) -> Unit) {
                 )
             } else it
         }
-        route = adjusted ?: com.example.arahin.data.Routing.fallback(routeOrigin, target, state.routeMode)
+        route = adjusted ?: com.example.arahin.data.Routing.fallback(routeOrigin, target)
         routed = computed != null
     }
     // Turn-by-turn: how far along the route the rider already is, which manoeuvre that is, and the
@@ -410,10 +388,8 @@ fun SmartNavigation09(onNavigate: (String) -> Unit) {
     }
     val offRoute = offRouteM > Directions.OFF_ROUTE_M
     // The navigation screen speaks the same departure hour the preview was planned for.
-    // remember() must be called unconditionally: doing it inside the if changed the slot order and
-    // crashed the screen on the first recomposition.
-    val nowHourNav = remember { java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY) }
-    val plannedHour = if (state.departHour < 0) nowHourNav else state.departHour
+    // The clock decides the hour, on both screens: nothing to choose, nothing to store.
+    val plannedHour = remember { java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY) }
     val plannedLabel = route?.let { r ->
         val baseForMode = when (state.routeMode) {
             com.example.arahin.data.Motorcycle.MODE ->
@@ -423,7 +399,7 @@ fun SmartNavigation09(onNavigate: (String) -> Unit) {
             else -> r.durationSeconds
         }
         com.example.arahin.data.Traffic.minutesLabel(
-            com.example.arahin.data.Traffic.durationSeconds(baseForMode, plannedHour),
+            com.example.arahin.data.Traffic.durationFor(state.routeMode, baseForMode, plannedHour),
         )
     } ?: "..."
     // The camera follows a point part-way along the real route, so the line runs "up" the map.

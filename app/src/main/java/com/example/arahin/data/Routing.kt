@@ -65,6 +65,7 @@ object Routing {
     fun profileFor(mode: String): String = "driving"
 
     /** Urban walking pace, used for the on-foot estimate. */
+    private const val FALLBACK_KMH = 32.0
     const val WALK_KMH = 4.5
 
     /** Seconds needed on foot for [distanceMeters] at [WALK_KMH]. */
@@ -197,13 +198,16 @@ object Routing {
     }
 
     /** Straight-line estimate, used when the routing server cannot be reached. */
-    fun fallback(from: Pair<Double, Double>, to: Pair<Double, Double>, mode: String): RouteResult {
+    /** Straight line plus 25% when the router cannot be reached.
+     *
+     * The duration is always the *car* estimate, whatever mode is on screen: this route is the baseline
+     * every mode derives from (walking time comes from [walkDurationSeconds], the motorcycle from its own
+     * per-stretch model). Letting the mode choose the fallback speed — which the earlier version did —
+     * turned the car's own estimate into a walking one: 12 km read as "4 j 1 mnt" for Mobil.
+     */
+    fun fallback(from: Pair<Double, Double>, to: Pair<Double, Double>): RouteResult {
         val metres = haversine(from, to) * 1.25  // roads are longer than the crow flies
-        val kmh = when (mode) {
-            MODE_WALK -> WALK_KMH
-            else -> 32.0
-        }
-        val metresPerSecond = kmh * 1000.0 / 3600.0
+        val metresPerSecond = FALLBACK_KMH * 1000.0 / 3600.0
         return RouteResult(listOf(from, to), metres, metres / metresPerSecond)
     }
 

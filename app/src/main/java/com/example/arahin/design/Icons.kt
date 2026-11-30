@@ -102,6 +102,12 @@ object Ico {
             "M4.5 21 V13 a2.2 2.2 0 0 1 3.3 0 M19.5 21 V13 a2.2 2.2 0 0 0 -3.3 0",
         "building" to "M5 21 V6 h8 V21 M13 21 V10.5 h6 V21 M8 9.5 h2 M8 13.5 h2 M16 14 h1.5 M16 17.5 h1.5",
         "you" to circ(12f, 12f, 4f) + " " + circ(12f, 12f, 8.5f),
+        // Travel-mode glyphs for the route selector.
+        "car" to "M4 15 l1.6 -5 A2 2 0 0 1 7.5 8.5 h9 a2 2 0 0 1 1.9 1.5 L20 15 v3 h-2 " +
+            "M6 18 H4 Z M6 18 h12 M7.5 15.5 h9 M4 15 h16",
+        "motorcycle" to circ(5.5f, 17f, 3.2f) + " " + circ(18.5f, 17f, 3.2f) +
+            " M8.5 16.5 L12 9 h3 M12 9 l-2.5 -2.5 M15 9 l3.5 5.5 M6.5 14 h6",
+        "walk" to circ(13f, 4.5f, 1.9f) + " M13 8 l-2.5 5 3 2.5 1 4.5 M10.5 13 l-3 1.5 M14.5 11 l3 2",
     )
 
     private val filledNames = setOf("signal", "star", "navigate")

@@ -44,6 +44,24 @@ object Traffic {
     /** Duration for a trip that starts at [hour]. */
     fun durationSeconds(baseSeconds: Double, hour: Int): Double = baseSeconds * multiplier(hour)
 
+    /**
+     * How much of the hour's congestion each mode actually feels, as a fraction of the car's penalty.
+     *
+     * A pedestrian is caught in the same jam but is not slowed by it in the same way (and would read a
+     * car's peak factor as nonsense: walking 13 km does not take 4 hours because it is 17.00), and a
+     * motorcycle filters through traffic, so it takes roughly half the penalty. Multiplying every mode by
+     * the car's factor — which the screen did — inflated walking by 50%: 181 minutes became 272.
+     */
+    fun sensitivity(mode: String): Double = when (mode) {
+        Motorcycle.MODE -> 0.5
+        Routing.MODE_WALK -> 0.0
+        else -> 1.0
+    }
+
+    /** The hour-adjusted figure for one travel mode. */
+    fun durationFor(mode: String, baseSeconds: Double, hour: Int): Double =
+        baseSeconds * (1.0 + (multiplier(hour) - 1.0) * sensitivity(mode))
+
     /** True when the model considers [hour] a busy period, so the screen can label it as such. */
     fun isBusy(hour: Int): Boolean = multiplier(hour) >= 1.30
 

@@ -124,7 +124,6 @@ fun ArahinApp(startScreen: String? = null, @Suppress("UNUSED_PARAMETER") startTh
         LaunchedEffect(state) {
             snapshotFlow {
                 listOf(
-                    state.departHour,
                     state.corridor, state.exploreFilter, state.mapFilter, state.favFilter,
                     state.resultFilter, state.routeMode, state.plannerWindow, state.plannerStops,
                     state.plannerPrompt, state.gpsOn, state.avoidTolls, state.autoUpdate,

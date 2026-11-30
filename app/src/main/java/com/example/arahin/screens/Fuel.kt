@@ -125,7 +125,7 @@ fun Fuel19(onNavigate: (String) -> Unit) {
             val target = destination.latLng() ?: return@mapNotNull null
             val routed = withContext(Dispatchers.IO) { Routing.route(origin, target, mode) }
             if (routed == null) fellBack = true
-            FuelPlan(destination, (routed ?: Routing.fallback(origin, target, mode)).distanceMeters)
+            FuelPlan(destination, (routed ?: Routing.fallback(origin, target)).distanceMeters)
         }
         plans = legs
         estimated = fellBack
@@ -152,7 +152,7 @@ fun Fuel19(onNavigate: (String) -> Unit) {
             candidates = shortlist.mapNotNull { station ->
                 val target = station.latLng() ?: return@mapNotNull null
                 val route = withContext(Dispatchers.IO) { Routing.route(origin, target, mode) }
-                    ?: Routing.fallback(origin, target, mode)
+                    ?: Routing.fallback(origin, target)
                 station to route.distanceMeters
             }.sortedBy { it.second }
         } else {
