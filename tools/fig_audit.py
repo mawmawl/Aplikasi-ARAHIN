@@ -165,6 +165,47 @@ def audit_screen(screen):
     return name, findings
 
 
+def inside_report(screen):
+    """Padding and line rhythm INSIDE every card: top vs bottom, left vs right, gaps between lines."""
+    sx, sy, sw, sh = box(screen)
+    rows = []
+    stack = [screen]
+    while stack:
+        n = stack.pop()
+        stack.extend(n.get("children") or [])
+        if n.get("type") != "FRAME":
+            continue
+        kids = [k for k in (n.get("children") or []) if k.get("type") in ("TEXT", "FRAME", "VECTOR",
+                                                                          "ELLIPSE", "RECTANGLE")]
+        texts = [k for k in kids if k.get("type") == "TEXT"]
+        if not texts or len(kids) < 2:
+            continue
+        cb = box(n)
+        if cb[3] < 40 or cb[2] < 120:      # chips and small badges are not cards
+            continue
+        top = min(box(k)[1] for k in kids) - cb[1]
+        bottom = (cb[1] + cb[3]) - max(box(k)[1] + box(k)[3] for k in kids)
+        left = min(box(k)[0] for k in texts) - cb[0]
+        right = (cb[0] + cb[2]) - max(box(k)[0] + box(k)[2] for k in texts)
+        # Cluster the texts into ROWS: two labels side by side are one row, not an overlap.
+        bands = []
+        for k in sorted(texts, key=lambda k: box(k)[1]):
+            yy = box(k)[1]
+            if bands and abs(yy - bands[-1][0][0]) <= 6:
+                bands[-1].append((yy, k))
+            else:
+                bands.append([(yy, k)])
+        gaps = []
+        for a, b in zip(bands, bands[1:]):
+            a_bottom = max(box(k)[1] + box(k)[3] for _y, k in a)
+            b_top = min(box(k)[1] for _y, k in b)
+            gaps.append(round(b_top - a_bottom, 1))
+        rows.append({"name": (n.get("name") or "")[:26], "id": n["id"], "h": round(cb[3], 1),
+                     "top": round(top, 1), "bottom": round(bottom, 1),
+                     "left": round(left, 1), "right": round(right, 1), "gaps": gaps})
+    return rows
+
+
 def metrics_screen(screen):
     """Numbers a designer would eyeball: card margins, gaps, and the inset of text inside cards."""
     sx, sy, sw, sh = box(screen)
@@ -201,6 +242,21 @@ def main():
                 continue
             tag = nm.split()[0]
             if only and tag not in only:
+                continue
+            if "--inside" in sys.argv:
+                print(f"\n=== {screen.get('name')} ===")
+                for row in inside_report(screen):
+                    flag = ""
+                    if abs(row["top"] - row["bottom"]) > 2:
+                        flag += " PAD-TB"
+                    if abs(row["left"] - row["right"]) > 6:
+                        flag += " PAD-LR"
+                    if row["gaps"] and (max(row["gaps"]) - min(row["gaps"])) > 3:
+                        flag += " GAP"
+                    if min([row["top"], row["bottom"], row["left"]] or [0]) < 8:
+                        flag += " SEMPIT"
+                    print(f"  {row['name']:26s} h={row['h']:5.1f} atas={row['top']:4.1f} bawah={row['bottom']:4.1f} "
+                          f"kiri={row['left']:4.1f} kanan={row['right']:5.1f} jarak-baris={row['gaps']}{flag}")
                 continue
             if "--metrics" in sys.argv:
                 m, rr, gaps, insets = metrics_screen(screen)

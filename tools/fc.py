@@ -71,9 +71,14 @@ class FC:
         return self.tool("run_command", {"command": "file.open", "params": {"path": path}})
 
     def save(self):
-        """Save back to the opened path; falls back to saveAs when the command wants one."""
-        r = self.tool("run_command", {"command": "file.save", "params": {}}, soft=True)
-        if "error" in r or "text" in r:
+        """Save to the path we opened.
+
+        In attached mode `file.save` with no params answers "file.saveAs is not available right now: pass
+        path" and nothing is written — the edits stay in the app's memory and the next audit reads the old
+        file. Always pass the path.
+        """
+        r = self.tool("run_command", {"command": "file.save", "params": {"path": self.path}}, soft=True)
+        if "error" in r:
             r = self.tool("run_command", {"command": "file.saveAs",
                                           "params": {"path": self.path}}, soft=True)
         return r
