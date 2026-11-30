@@ -58,8 +58,8 @@ class RoutingTest {
         assertEquals(3, route!!.points.size)
         assertEquals(-7.4249, route.points.first().first, 1e-6)
         assertEquals(109.2196, route.points.last().second, 1e-6)
-        assertEquals("18.4 km", route.distanceLabel)
-        assertEquals("32 min", route.durationLabel)
+        assertEquals("18,4 km", route.distanceLabel)
+        assertEquals("32 menit", route.durationLabel)
     }
 
     @Test
@@ -67,12 +67,12 @@ class RoutingTest {
         val short = Routing.parse("""{"code":"Ok","routes":[{"distance":420.0,"duration":180.0,
             "geometry":{"coordinates":[[109.2,-7.4],[109.21,-7.41]]}}]}""")
         assertEquals("420 m", short!!.distanceLabel)
-        assertEquals("3 min", short.durationLabel)
+        assertEquals("3 menit", short.durationLabel)
 
         val long = Routing.parse("""{"code":"Ok","routes":[{"distance":41000.0,"duration":7800.0,
             "geometry":{"coordinates":[[109.2,-7.4],[109.3,-7.5]]}}]}""")
-        assertEquals("41.0 km", long!!.distanceLabel)
-        assertEquals("2h 10m", long.durationLabel)
+        assertEquals("41,0 km", long!!.distanceLabel)
+        assertEquals("2 jam 10 mnt", long.durationLabel)
     }
 
     @Test

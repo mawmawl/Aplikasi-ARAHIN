@@ -210,7 +210,7 @@ def main():
     sh([ADB, "shell", "input", "keyevent", "KEYCODE_BACK"])
     time.sleep(0.6)
     login = shot("login_invalid")
-    check("clearing the email blocks Log In and says why",
+    check("clearing the email blocks Masuk and says why",
           "Lengkapi email" in text_of(login))
     # The old "Forgot password?" link only ever printed a fake "reset link sent"; it was removed
     # rather than left as a promise the app cannot keep.

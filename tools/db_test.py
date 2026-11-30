@@ -238,7 +238,7 @@ def main():
             tap(*email_pt); type_text(EMAIL)
             tap(*pass_pt); type_text("salahsekali1")
             hide_keyboard()
-            tap_text(texts(shot()), "Log In")
+            tap_text(texts(shot()), "Masuk")
             refused = wait_for(["kata sandi salah"], timeout=15)
             check(
                 "wrong password is refused by the database",
@@ -256,7 +256,7 @@ def main():
                 tap(*fresh_email); type_text(EMAIL)
                 tap(*fresh_pass); type_text(PASSWORD)
                 hide_keyboard()
-                tap_text(texts(shot()), "Log In")
+                tap_text(texts(shot()), "Masuk")
                 ok = wait_for(["Mau ke mana", "kata sandi salah"], timeout=20)
                 check(
                     "correct password signs back in",
