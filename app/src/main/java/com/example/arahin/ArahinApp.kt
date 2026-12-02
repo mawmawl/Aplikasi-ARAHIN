@@ -82,6 +82,8 @@ fun ArahinApp(startScreen: String? = null, @Suppress("UNUSED_PARAMETER") startTh
     val state = rememberArahinState()
     val nav = rememberNavController()
     val start = if (startScreen != null && startScreen in Routes.all) startScreen else Routes.SPLASH
+    // Peminta izin lokasi dipasang di akar aplikasi, jadi dialog system bisa muncul sejak layar awal.
+    val mintaIzinLokasi = com.example.arahin.screens.rememberLocationGate(state)
 
     CompositionLocalProvider(
         LocalPalette provides DaylightPalette,
@@ -106,6 +108,10 @@ fun ArahinApp(startScreen: String? = null, @Suppress("UNUSED_PARAMETER") startTh
             // Distances are measured from the user's position, so try to have one before they open a
             // screen; the call is a no-op while the permission is still missing.
             state.refreshLocation(context.applicationContext)
+            // Minta izin lokasi begitu aplikasi dibuka, bukan menunggu pengguna menekan "Gunakan
+            // lokasi" di layar tertentu. Setelah izin tidak diberikan, Android sendiri yang berhenti
+            // menampilkan dialog, dan tombol "Gunakan lokasi" di layar peta/BBM tetap tersedia.
+            if (!state.locationPermission) mintaIzinLokasi()
         }
         // The position has to follow the user: a device that was in another town when the app started
         // must not keep measuring from there after the app comes back to the foreground.
