@@ -236,6 +236,67 @@ fun androidx.compose.foundation.layout.RowScope.Grow() = Spacer(Modifier.weight(
 @Composable
 fun FixedSpace(size: Dp) = Spacer(Modifier.width(size))
 
+/** Satu baris menu: ikon, judul, keterangan kecil, dan tujuan navigasi. */
+data class MenuRow(
+    val icon: String,
+    val label: String,
+    val note: String,
+    val target: String,
+)
+
+/**
+ * Menu utama (tombol garis di kiri atas Beranda): scrim gelap + lembar kaca berisi pintasan.
+ *
+ * Sebelumnya tombol itu membuka Peta, padahal Peta sudah ada di dock, sementara dua layar —
+ * Riwayat Perjalanan dan Pengaturan — tidak punya tombol masuk sama sekali.
+ */
+@Composable
+fun MenuSheet(rows: List<MenuRow>, onPick: (String) -> Unit, onDismiss: () -> Unit) {
+    val p = LocalPalette.current
+    Box(Modifier.fillMaxSize()) {
+        Box(
+            Modifier.fillMaxSize().background(Color(0x5910130F))
+                .clickable(interactionSource = MutableInteractionSource(), indication = null) { onDismiss() },
+        )
+        Column(Modifier.align(Alignment.BottomCenter).padding(16.dp)) {
+            GlassSheet(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), blurRadius = 34.dp) {
+                Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text("Menu", tabular(15, FontWeight.SemiBold), p.ink1, Modifier.weight(1f))
+                        Box(
+                            Modifier.size(28.dp).clip(RoundedCornerShape(14.dp))
+                                .clickable(interactionSource = MutableInteractionSource(), indication = null) { onDismiss() },
+                            contentAlignment = Alignment.Center,
+                        ) { VIcon("close", 14.dp, p.ink2, 1.8f) }
+                    }
+                    rows.forEach { row ->
+                        Row(
+                            Modifier.fillMaxWidth().clickable { onPick(row.target); onDismiss() }
+                                .padding(horizontal = 18.dp, vertical = 9.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Box(
+                                Modifier.size(34.dp).clip(RoundedCornerShape(12.dp))
+                                    .background(Brush.linearGradient(listOf(p.badge, p.badge.copy(alpha = 0.55f)))),
+                                contentAlignment = Alignment.Center,
+                            ) { VIcon(row.icon, 17.dp, p.badgeInk, 1.8f) }
+                            Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                                Text(row.label, tabular(14, FontWeight.SemiBold), p.ink1)
+                                Text(row.note, tabular(11), p.ink2)
+                            }
+                            VIcon("chevronRight", 15.dp, p.ink2, 1.8f)
+                        }
+                    }
+                    HomeIndicator()
+                }
+            }
+        }
+    }
+}
+
 /**
  * Modal chooser used by Settings: a dimmed scrim plus a bottom glass sheet of options.
  * Placed inside a screen's root box; taps outside or on an option close it.

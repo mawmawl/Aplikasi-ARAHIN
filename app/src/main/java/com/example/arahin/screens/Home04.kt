@@ -15,6 +15,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -72,18 +76,20 @@ private fun chipTone(base: Color, terang: Float = 0.22f): Brush =
 fun Home04(onNavigate: (String) -> Unit) {
     val p = LocalPalette.current
     val state = LocalArahinState.current
+    var menuTerbuka by remember { mutableStateOf(false) }
     ScreenScaffold(
         backdrop = { com.example.arahin.design.GradientBackdrop() },
         dock = "Home",
         onNavigate = onNavigate,
     ) {
+        Box(Modifier.fillMaxSize()) {
         Column(
             Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 6.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             // top bar
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                CircleGlassButton("menu", 40.dp, 18.dp) { onNavigate("12") }
+                CircleGlassButton("menu", 40.dp, 18.dp) { menuTerbuka = true }
                 Grow()
                 HSpace(10.dp)
                 Box {
@@ -347,6 +353,28 @@ fun Home04(onNavigate: (String) -> Unit) {
                         }
                     }
                 }
+            }
+        }
+
+            if (menuTerbuka) {
+                com.example.arahin.design.MenuSheet(
+                    rows = listOf(
+                        com.example.arahin.design.MenuRow(
+                            "bookmark", "Favorit", "Tempat yang kamu simpan", "14",
+                        ),
+                        com.example.arahin.design.MenuRow(
+                            "clock", "Riwayat Perjalanan", "Perjalanan yang sudah selesai", "16",
+                        ),
+                        com.example.arahin.design.MenuRow(
+                            "route", "Prediksi Bahan Bakar", "Sisa bensin untuk tujuan pilihan", "19",
+                        ),
+                        com.example.arahin.design.MenuRow(
+                            "layers", "Pengaturan", "Profil, kendaraan, preferensi", "17",
+                        ),
+                    ),
+                    onPick = { tujuan -> onNavigate(tujuan) },
+                    onDismiss = { menuTerbuka = false },
+                )
             }
         }
     }
