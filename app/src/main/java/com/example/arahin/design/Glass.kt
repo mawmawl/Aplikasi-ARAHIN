@@ -22,11 +22,13 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlurEffect as UIEffect
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.Shape
@@ -83,6 +85,13 @@ fun GlassSurface(
     shadowRadius: Dp = 24.dp,
     shadowColor: Color = Color(0x4D0E120F),
     gradient: Brush? = null,
+    /**
+     * Gradasi vertikal dari daftar warna, digambar dengan tinggi permukaan yang sebenarnya. Lebih aman
+     * daripada Brush.verticalGradient/linearGradient ber-offset Infinite: pada beberapa versi Compose
+     * offset tak terhingga memampatkan seluruh peralihan ke beberapa piksel pertama, menyisakan warna
+     * akhir yang datar — terbaca sebagai kotak dengan warna berbeda di dalam kartu.
+     */
+    gradientColors: List<Color>? = null,
     content: @Composable BoxScope.() -> Unit = {},
 ) {
     val layer = LocalBackdropLayer.current
@@ -111,7 +120,15 @@ fun GlassSurface(
             }
         }
         // 2. the optical tint
-        if (gradient != null) {
+        if (gradientColors != null) {
+            Box(
+                Modifier.matchParentSize().drawBehind {
+                    drawRect(
+                        Brush.verticalGradient(gradientColors, startY = 0f, endY = size.height),
+                    )
+                },
+            )
+        } else if (gradient != null) {
             Box(Modifier.matchParentSize().background(gradient))
         } else if (fill != Color.Transparent) {
             Box(Modifier.matchParentSize().background(fill))
@@ -142,6 +159,8 @@ fun Glass(
     val p = LocalPalette.current
     GlassSurface(
         modifier = modifier, shape = shape, fill = p.glass, border = p.glassBorder,
+        // Kilau atas-bawah: permukaan kaca tetap terang, tetapi tidak lagi satu warna datar.
+        gradientColors = listOf(p.glass, p.glass.copy(alpha = p.glass.alpha * 0.86f)),
         blurRadius = blurRadius, shadowRadius = shadowRadius, shadowColor = Color(0x4D0E120F),
         content = content,
     )
@@ -186,7 +205,15 @@ fun ForestTile(
     val p = LocalPalette.current
     GlassSurface(
         modifier = modifier, shape = shape, fill = Color.Transparent, border = p.forestBorder,
-        gradient = Brush.linearGradient(listOf(p.forestFrom, p.forestTo), Offset.Zero, Offset.Infinite),
+        // verticalGradient mengikuti tinggi kartu, jadi gradasinya rata dari atas ke bawah. Versi
+        // linearGradient(Offset.Zero, Offset.Infinite) memampatkan seluruh peralihan warna ke beberapa
+        // piksel pertama dan menyisakan warna kedua yang datar — itulah "siluet kotak" yang terlihat.
+        // Sama seperti EarthTile: alpha 90/95% pada palet membuat peralihan hijau nyaris tak terlihat.
+        // Gradasi dipertegas sedikit supaya kartu terbaca bergradasi, bukan satu bidang hijau datar.
+        gradientColors = listOf(
+            p.forestFrom.copy(alpha = 0.94f).compositeOver(Color(0xFF4F7D60)),
+            p.forestTo.copy(alpha = 0.97f).compositeOver(Color(0xFF25442E)),
+        ),
         blurRadius = 30.dp, shadowRadius = 10.dp, shadowColor = Color(0x66122017),
         content = content,
     )
@@ -202,7 +229,12 @@ fun EarthTile(
     val p = LocalPalette.current
     GlassSurface(
         modifier = modifier, shape = shape, fill = Color.Transparent, border = p.earthBorder,
-        gradient = Brush.linearGradient(listOf(p.earthFrom, p.earthTo), Offset.Zero, Offset.Infinite),
+        // Alpha 25% pada palet membuat gradasinya nyaris tak terlihat: kartu terbaca sebagai satu
+        // bidang tan datar dengan tepi tegas. Di sini gradasi dibuat lebih pekat agar peralihannya jelas.
+        gradientColors = listOf(
+            p.earthFrom.copy(alpha = 0.88f).compositeOver(Color(0xFFFBF7F0)),
+            p.earthTo.copy(alpha = 0.62f).compositeOver(Color(0xFFF6EFE4)),
+        ),
         blurRadius = 30.dp, shadowRadius = 10.dp, shadowColor = Color(0x42181210),
         content = content,
     )

@@ -1,6 +1,7 @@
 package com.example.arahin.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -43,6 +45,27 @@ import com.example.arahin.design.Ts
 import com.example.arahin.design.VSpace
 import com.example.arahin.design.WhiteTile
 import com.example.arahin.design.tabular
+
+/**
+ * Isian chip/kotak kecil di atas tile berwarna: gradasi lembut, bukan kotak warna datar. Kotak datar
+ * dengan alpha tetap terlihat sebagai "siluet" di atas gradasi tile induknya.
+ */
+private fun chipBlush(base: Color, kuat: Float, lemah: Float): Brush =
+    Brush.linearGradient(listOf(base.copy(alpha = kuat), base.copy(alpha = lemah)))
+
+/** Gradasi tipis untuk chip warna pekat: warna dasar -> versi lebih terang, arah diagonal. */
+private fun chipTone(base: Color, terang: Float = 0.22f): Brush =
+    Brush.linearGradient(
+        listOf(
+            base,
+            Color(
+                red = base.red + (1f - base.red) * terang,
+                green = base.green + (1f - base.green) * terang,
+                blue = base.blue + (1f - base.blue) * terang,
+                alpha = base.alpha,
+            ),
+        ),
+    )
 
 /** 04 — Home (Spatial Bento Hub). */
 @Composable
@@ -73,7 +96,7 @@ fun Home04(onNavigate: (String) -> Unit) {
                 HSpace(10.dp)
                 Box(
                     Modifier.size(40.dp).clip(RoundedCornerShape(20.dp))
-                        .background(Color(0xFFE5EBDD)),
+                        .background(Brush.linearGradient(listOf(Color(0xFFEFF4EA), Color(0xFFD9E5D2)))),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text("RP", tabular(13, FontWeight.Bold), Color(0xFF294936))
@@ -107,7 +130,7 @@ fun Home04(onNavigate: (String) -> Unit) {
                         HSpace(14.dp)
                         Text("Cari tujuan", Ts.body, p.ink2, Modifier.weight(1f))
                         Box(
-                            Modifier.size(34.dp).clip(RoundedCornerShape(11.dp)).background(p.badge),
+                            Modifier.size(34.dp).clip(RoundedCornerShape(11.dp)).background(chipTone(p.badge)),
                             contentAlignment = Alignment.Center,
                         ) {
                             com.example.arahin.design.VIcon("pin", 18.dp, p.badgeInk, 1.5f)
@@ -173,7 +196,7 @@ fun Home04(onNavigate: (String) -> Unit) {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Box(
-                        Modifier.size(34.dp).clip(RoundedCornerShape(17.dp)).background(p.badge),
+                        Modifier.size(34.dp).clip(RoundedCornerShape(17.dp)).background(chipTone(p.badge)),
                         contentAlignment = Alignment.Center,
                     ) { com.example.arahin.design.VIcon("route", 17.dp, p.badgeInk) }
                     HSpace(12.dp)
@@ -199,7 +222,9 @@ fun Home04(onNavigate: (String) -> Unit) {
                     Column(Modifier.fillMaxSize().padding(14.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Box(
-                                Modifier.clip(RoundedCornerShape(7.dp)).background(Color(0x29FAFAF7))
+                                Modifier.clip(RoundedCornerShape(7.dp))
+                                    .background(chipBlush(Color(0xFFFAFAF7), 0.30f, 0.04f))
+                                    .border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(7.dp))
                                     .padding(horizontal = 8.dp, vertical = 3.dp),
                             ) { Text("PERENCANA AI", tabular(10, FontWeight.SemiBold), Color(0xFFE5EBDD)) }
                             Grow()
@@ -251,7 +276,9 @@ fun Home04(onNavigate: (String) -> Unit) {
                 EarthTile(Modifier.weight(1f).fillMaxSize().clickable { onNavigate("13") }) {
                     Column(Modifier.fillMaxSize().padding(14.dp)) {
                         Box(
-                            Modifier.size(32.dp).clip(RoundedCornerShape(16.dp)).background(Color(0x38FAFAF7)),
+                            Modifier.size(32.dp).clip(RoundedCornerShape(16.dp))
+                                .background(chipBlush(Color(0xFFFAFAF7), 0.44f, 0.06f))
+                                .border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(16.dp)),
                             contentAlignment = Alignment.Center,
                         ) { com.example.arahin.design.VIcon("offline", 18.dp, p.ink1) }
                         Grow()
