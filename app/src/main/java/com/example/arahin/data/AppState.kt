@@ -97,6 +97,9 @@ class ArahinState {
     /** @return true when [id] is now picked. The list never grows past [Fuel.MAX_DESTINATIONS]. */
     fun toggleFuelPick(id: String): Boolean {
         if (fuelPicks.contains(id)) {
+            // Minimal satu tujuan: menghapus yang terakhir akan mematikan seluruh perbandingan,
+            // dan layar jadi kosong sampai pengguna memilih ulang.
+            if (fuelPicks.size <= 1) return true
             fuelPicks.remove(id)
             return false
         }

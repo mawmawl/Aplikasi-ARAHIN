@@ -97,6 +97,21 @@ class FuelPicksTest {
     }
 
     @Test
+    fun `the last destination cannot be removed, so the fuel screen never sits empty`() {
+        // Regresi: menghapus tujuan terakhir membuat seluruh perbandingan hilang dan layar hanya
+        // menampilkan keadaan kosong sampai pengguna memilih tempat lagi.
+        val state = ArahinState()
+        while (state.fuelPicks.size > 1) {
+            state.toggleFuelPick(state.fuelPicks.last())
+        }
+        assertEquals(1, state.fuelPicks.size)
+        val only = state.fuelPicks.first()
+        state.toggleFuelPick(only)
+        assertEquals("tujuan terakhir harus tetap ada", listOf(only), state.fuelPicks.toList())
+        assertTrue(state.fuelDestinations().isNotEmpty())
+    }
+
+    @Test
     fun `Rita Supermall points at Jalan Jenderal Sudirman, not the wrong street`() {
         // Regression: the catalogue once carried Jalan Yos Sudarso with a coordinate ~1,7 km off, and
         // every fuel comparison inherited that error.

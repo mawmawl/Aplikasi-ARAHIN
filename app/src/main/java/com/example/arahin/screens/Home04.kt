@@ -21,6 +21,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -145,7 +147,9 @@ fun Home04(onNavigate: (String) -> Unit) {
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Glass(
-                        Modifier.size(36.dp).clickable { onNavigate("10") },
+                        Modifier.size(36.dp)
+                            .semantics { contentDescription = "Susun rencana perjalanan" }
+                            .clickable { onNavigate("10") },
                         shape = RoundedCornerShape(18.dp),
                     ) {
                         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -340,7 +344,9 @@ fun Home04(onNavigate: (String) -> Unit) {
                     Triple("offline", "Offline", "13"),
                 ).forEach { (icon, label, target) ->
                     Glass(
-                        Modifier.weight(1f).fillMaxSize().clickable { onNavigate(target) },
+                        Modifier.weight(1f).fillMaxSize()
+                            .semantics { contentDescription = label }
+                            .clickable { onNavigate(target) },
                         shape = RoundedCornerShape(16.dp),
                     ) {
                         Column(

@@ -23,6 +23,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -227,6 +229,10 @@ fun Fuel19(onNavigate: (String) -> Unit) {
                             Box(
                                 Modifier.weight(1f).height(16.dp).clip(RoundedCornerShape(4.dp))
                                     .background(if (segment <= bars) p.green else p.divider)
+                                    .semantics {
+                                        contentDescription =
+                                            "Bensin $segment dari ${vehicle.gaugeSegments}"
+                                    }
                                     .clickable { state.fuelBars = segment },
                             )
                             if (segment != vehicle.gaugeSegments) HSpace(5.dp)
@@ -463,13 +469,26 @@ fun Fuel19(onNavigate: (String) -> Unit) {
                 )
                 VSpace(8.dp)
                 if (destinations.isEmpty()) {
+                    // Layar ini tidak boleh mandek kosong: pengguna langsung diberi isian awal yang
+                    // bisa dipakai (kasus perbandingan bawaan) atau membuka pemilih tempat.
                     Card(Modifier.fillMaxWidth()) {
                         Column(Modifier.fillMaxWidth().padding(14.dp)) {
                             Text("Belum ada tujuan dipilih", tabular(13, FontWeight.SemiBold), p.ink1)
                             Text(
-                                "Tekan “Ubah tujuan” untuk memilih tempat yang mau dibandingkan.",
+                                "Isi otomatis dengan tiga tempat bawaan, atau pilih sendiri tempat yang mau dibandingkan.",
                                 tabular(11), p.ink2, Modifier.padding(top = 4.dp),
                             )
+                            PrimaryButton(
+                                "Isi tujuan bawaan",
+                                Modifier.fillMaxWidth().padding(top = 10.dp),
+                                height = 42.dp,
+                                icon = "check",
+                            ) { state.resetFuelPicks() }
+                            SecondaryButton(
+                                "Pilih tujuan sendiri",
+                                Modifier.fillMaxWidth().padding(top = 8.dp),
+                                height = 42.dp,
+                            ) { picking = true }
                         }
                     }
                     VSpace(8.dp)
