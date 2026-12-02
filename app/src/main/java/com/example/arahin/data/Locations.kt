@@ -13,6 +13,7 @@ import androidx.core.content.ContextCompat
 import java.util.Locale
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 
 /**
@@ -84,9 +85,14 @@ object Locations {
 
         val latch = CountDownLatch(1)
         val received = AtomicReference<Location?>(null)
-        val consumer: (Location) -> Unit = { location ->
-            received.set(location)
-            latch.countDown()
+        // getCurrentLocation() memanggil consumer dengan null ketika tidak ada posisi (GPS mati, di dalam
+        // ruangan, atau provider kehabisan waktu). Parameter wajib nullable: kalau tidak, Kotlin melempar
+        // NullPointerException sebelum baris kita sempat jalan — itulah yang membuat aplikasi tertutup sendiri.
+        val pending = AtomicInteger(providers.size)
+        val consumer: (Location?) -> Unit = { location ->
+            if (location != null) received.set(location)
+            val sisa = pending.decrementAndGet()
+            if (location != null || sisa <= 0) latch.countDown()
         }
         val cancel = CancellationSignal()
         var listener: LocationListener? = null
