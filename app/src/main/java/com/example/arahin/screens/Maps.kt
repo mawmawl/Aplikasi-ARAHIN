@@ -119,24 +119,18 @@ fun Map12(onNavigate: (String) -> Unit) {
                 markersVisible = !state.satellite,
                 selectedMarkerId = state.selectedPoi,
                 onMarkerClick = { id -> state.selectedPoi = id },
+                // Titik biru "kamu" mengikuti koordinat, bukan tengah layar: dulu titik ini diletakkan
+                // dengan Alignment.Center sehingga saat peta digeser ia tetap di tengah dan tidak lagi
+                // menunjuk posisi sebenarnya.
+                userLatLng = state.userFix?.pair,
+                userAccuracyM = state.userFix?.accuracyM,
             )
         },
         dock = "Map",
         onNavigate = onNavigate,
     ) {
         Box(Modifier.fillMaxSize()) {
-            // dragging is handled by the map itself (see OsmMap.onPan)
-            if (state.locating) {
-                Box(
-                    Modifier.align(Alignment.Center).size(20.dp)
-                        .clip(RoundedCornerShape(10.dp)).background(Color(0x332F6BFF)),
-                )
-                Box(
-                    Modifier.align(Alignment.Center).size(12.dp)
-                        .clip(RoundedCornerShape(6.dp)).background(Color(0xFF2F6BFF))
-                        .border(2.dp, Color.White, RoundedCornerShape(6.dp)),
-                )
-            }
+            // Peta menangani geser/zoom sendiri; titik "kamu" digambar oleh OsmMap pada koordinatnya.
             // pins
             Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
                 GlassSheet(

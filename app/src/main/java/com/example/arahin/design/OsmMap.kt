@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -86,6 +87,14 @@ fun OsmMap(
     selectedMarkerId: String? = null,
     route: List<Pair<Double, Double>> = emptyList(),
     routeColor: Color = Color(0xFF2F6BFF),
+    /**
+     * Posisi perangkat, digambar sebagai titik biru "kamu". Titik ini menempel pada koordinatnya, bukan
+     * pada tengah layar: menggeser peta harus menggeser titiknya bersama jalan di bawahnya, persis seperti
+     * pada peta lain — kalau ditambatkan ke tengah layar, titik itu berbohong soal posisi setelah digeser.
+     */
+    userLatLng: Pair<Double, Double>? = null,
+    /** Ketelitian dari platform (meter), digambar sebagai lingkaran lembut di belakang titik biru. */
+    userAccuracyM: Float? = null,
     onMarkerClick: (String) -> Unit = {},
     /** Fired on the first pan/pinch/double tap, so a screen can stop recentring the camera. */
     onUserGesture: () -> Unit = {},
@@ -217,6 +226,37 @@ fun OsmMap(
             }
         }
 
+        // Titik "kamu": ditambatkan ke koordinat, jadi ikut bergeser bersama peta saat digeser/di-zoom.
+        userLatLng?.let { posisi ->
+            val ux = MapMath.worldX(posisi.second, view.zoom, tilePx) - bounds.originX
+            val uy = MapMath.worldY(posisi.first, view.zoom, tilePx) - bounds.originY
+            if (ux > -120 && uy > -120 && ux < w + 120 && uy < h + 120) {
+                val akurasi = userAccuracyM ?: 0f
+                if (akurasi > 0f) {
+                    val radiusPx = MapMath.metersToPx(akurasi, posisi.first, view.zoom, tilePx)
+                        .coerceIn(18f, 400f)
+                    Box(
+                        Modifier
+                            .offset {
+                                IntOffset((ux - radiusPx / 2f).toInt(), (uy - radiusPx / 2f).toInt())
+                            }
+                            .size(with(density) { radiusPx.toDp() })
+                            .clip(CircleShape)
+                            .background(Color(0x2E2F6BFF)),
+                    )
+                }
+                val sisi = with(density) { 18.dp.roundToPx() }
+                Box(
+                    Modifier
+                        .offset { IntOffset(ux.toInt() - sisi / 2, uy.toInt() - sisi / 2) }
+                        .size(18.dp)
+                        .shadow(4.dp, CircleShape)
+                        .background(Color(0xFF2F6BFF), CircleShape)
+                        .border(2.5.dp, Color.White, CircleShape),
+                )
+            }
+        }
+
         // ODbL: the credit has to stay visible
         Text(
             "© OpenStreetMap",
@@ -283,6 +323,16 @@ object MapMath {
         val rad = lat * PI / 180.0
         val y = (1.0 - ln(tan(rad) + 1.0 / cos(rad)) / PI) / 2.0
         return (y * worldSize(zoom, tilePx)).toFloat()
+    }
+
+    /**
+     * Panjang [meters] di layar, dalam piksel. Dipakai untuk lingkaran ketelitian lokasi: 100 m harus
+     * tergambar 100 m pada zoom berapa pun, bukan lingkaran berukuran tetap.
+     */
+    fun metersToPx(meters: Float, lat: Double, zoom: Float, tilePx: Float = TILE): Float {
+        val kelilingBumi = 40075016.686
+        val meterPerPiksel = kelilingBumi * cos(lat * PI / 180.0) / worldSize(zoom, tilePx)
+        return (meters / meterPerPiksel).toFloat()
     }
 
     /** Whole-number-zoom projection, kept for callers that still think in tile levels. */

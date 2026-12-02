@@ -135,6 +135,20 @@ class MapMathTest {
     }
 
     @Test
+    fun `the accuracy halo follows the zoom level`() {
+        // 100 m di Purwokerto ~10,5 px pada z14; dua kali lebih besar tiap naik satu tingkat zoom.
+        val lat = -7.4249
+        val z14 = MapMath.metersToPx(100f, lat, 14f)
+        val z13 = MapMath.metersToPx(100f, lat, 13f)
+        val z15 = MapMath.metersToPx(100f, lat, 15f)
+        assertEquals(10.55f, z14, 0.3f)
+        assertEquals(z14 / 2f, z13, 0.2f)
+        assertEquals(z14 * 2f, z15, 0.2f)
+        // Nol meter berarti tanpa lingkaran sama sekali.
+        assertEquals(0f, MapMath.metersToPx(0f, lat, 14f), 1e-6f)
+    }
+
+    @Test
     fun `a tile keeps its pixel size when the layout asks for dp`() {
         // The map used to divide by the density twice, so a 672 px tile was laid out at 256 px and the
         // screen showed separate squares with background between them.
