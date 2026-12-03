@@ -174,12 +174,27 @@ val TripStops = listOf(
     TripStop(Pois.quattro, "1 jam", "10 menit", "3,1 km"),
 )
 
-data class OfflineArea(val name: String, val meta: String, val progress: Int?)
+/**
+ * Satu paket peta yang bisa disimpan untuk dipakai tanpa sinyal.
+ *
+ * [lat]/[lng] adalah titik tengah kotaknya, [spanDeg] setengah sisi kotak dalam derajat. Keduanya
+ * dipakai untuk menggambar pratinjau dan menghitung ubin mana yang benar-benar diunduh — angka
+ * "tersimpan" di layar berasal dari ubin yang sungguh masuk cache, bukan dari bilah yang berjalan
+ * sendiri.
+ */
+data class OfflineArea(
+    val id: String,
+    val name: String,
+    val meta: String,
+    val lat: Double,
+    val lng: Double,
+    val spanDeg: Double = 0.05,
+)
 
 val OfflineAreas = listOf(
-    OfflineArea("Baturraden & Slamet Selatan", "Jalan akses dataran tinggi, jalur, dan wisata", null),
-    OfflineArea("Koridor Purbalingga & Sokaraja", "Jalur timur Banyumas dan rute kuliner", 68),
-    OfflineArea("Rute Cilacap & Kroya", "Jalan antarkota selatan dan stasiun", null),
+    OfflineArea("baturraden", "Baturraden & Slamet Selatan", "Jalan akses dataran tinggi, jalur, dan wisata", -7.3005, 109.2230),
+    OfflineArea("purbalingga", "Koridor Purbalingga & Sokaraja", "Jalur timur Banyumas dan rute kuliner", -7.4200, 109.3200),
+    OfflineArea("cilacap", "Rute Cilacap & Kroya", "Jalan antarkota selatan dan stasiun", -7.6800, 109.1300),
 )
 
 val AiSuggestions = listOf(

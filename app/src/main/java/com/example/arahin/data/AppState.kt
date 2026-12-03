@@ -58,6 +58,22 @@ class ArahinState {
     var downloadProgress by mutableStateOf<Float?>(null)
     var offlineDownloaded by mutableStateOf(true)
 
+    /**
+     * Paket area yang ubinnya sudah disimpan ke cache (id dari OfflineAreas). Isinya bertambah hanya
+     * setelah ubin area itu benar-benar diunduh, jadi label "Tersimpan" di layar punya dasar.
+     */
+    val offlineAreas = mutableStateListOf<String>()
+
+    fun areaTersimpan(id: String): Boolean = offlineAreas.contains(id)
+
+    fun tandaiAreaTersimpan(id: String) {
+        if (!offlineAreas.contains(id)) offlineAreas.add(id)
+    }
+
+    fun lupakanArea(id: String) {
+        offlineAreas.remove(id)
+    }
+
     // 12 map zoom + style + "my location" (not persisted: it is a live fix, not a preference)
     var locating by mutableStateOf(false)
     var locationText by mutableStateOf("Purwokerto (perkiraan)")
@@ -323,6 +339,7 @@ class ArahinState {
             .putBoolean("notifications", notifications)
             .putBoolean("satellite", satellite)
             .putBoolean("offlineDownloaded", offlineDownloaded)
+            .putString("offlineAreas", offlineAreas.joinToString(","))
             .putString("routePreference", routePreference)
             .putString("transportMode", transportMode)
             .putString("locationAccuracy", locationAccuracy)
@@ -366,6 +383,11 @@ class ArahinState {
         notifications = prefs.getBoolean("notifications", notifications)
         satellite = prefs.getBoolean("satellite", satellite)
         offlineDownloaded = prefs.getBoolean("offlineDownloaded", offlineDownloaded)
+        // Daftar area ditulis sebagai id yang dipisah koma; id yang tidak dikenal (paket lama)
+        // diabaikan, bukan dianggap tersimpan.
+        prefs.getString("offlineAreas", null)?.split(",")?.filter { it.isNotBlank() }?.forEach { id ->
+            if (offlineAreas.none { it == id }) offlineAreas.add(id)
+        }
         routePreference = prefs.getString("routePreference", routePreference) ?: routePreference
         transportMode = prefs.getString("transportMode", transportMode) ?: transportMode
         locationAccuracy = prefs.getString("locationAccuracy", locationAccuracy) ?: locationAccuracy

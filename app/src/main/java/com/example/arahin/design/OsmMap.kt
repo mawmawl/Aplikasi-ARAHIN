@@ -266,13 +266,19 @@ fun OsmMap(
             }
         }
 
-        // ODbL: the credit has to stay visible
+        // ODbL: the credit has to stay visible. Latar putih tipis di belakangnya supaya tetap terbaca
+        // di atas ubin yang ramai atau gelap — kredit yang menyatu dengan peta sama saja tidak ada.
+        Box(
+            Modifier.align(Alignment.BottomStart).padding(6.dp)
+                .clip(RoundedCornerShape(6.dp)).background(Color(0xD9FFFFFF))
+                .padding(horizontal = 5.dp, vertical = 2.dp),
+        ) {
         Text(
             "© OpenStreetMap",
             Ts.caption,
-            Color(0xFF4B5B4E),
-            Modifier.align(Alignment.BottomStart).padding(6.dp),
-        )
+                Color(0xFF4B5B4E),
+            )
+        }
         overlay()
     }
 }

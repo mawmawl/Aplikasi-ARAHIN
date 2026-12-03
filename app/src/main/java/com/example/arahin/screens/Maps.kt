@@ -36,7 +36,11 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import com.example.arahin.data.OfflineAreas
+import com.example.arahin.data.OfflineTiles
+import com.example.arahin.data.PURWOKERTO
 import com.example.arahin.data.latLng
 import com.example.arahin.design.BackdropHost
 import com.example.arahin.data.LocalArahinState
@@ -312,8 +316,23 @@ private fun androidx.compose.foundation.layout.BoxScope.PinLabel(
 fun OfflineMaps13(onNavigate: (String) -> Unit) {
     val p = LocalPalette.current
     val state = LocalArahinState.current
+    val konteks = LocalContext.current
+    val scope = rememberCoroutineScope()
+    // Area yang sedang disimpan, dan kemajuannya dalam (selesai, total) ubin sungguhan.
+    var sedangSimpan by remember { mutableStateOf<String?>(null) }
+    var kemajuan by remember { mutableStateOf(0 to 0) }
+    // Area yang penyimpanannya gagal (mis. tanpa koneksi) — ditampilkan apa adanya, tidak ditandai
+    // "Tersimpan", karena ubin yang gagal tidak bisa dipakai offline.
+    var gagalSimpan by remember { mutableStateOf<String?>(null) }
+
+    val ubinPaket = remember { OfflineTiles.tiles(PURWOKERTO.first, PURWOKERTO.second, 0.06).size }
+    val zoom = OfflineTiles.rentangZoom
+
     ScreenScaffold(backdrop = { GradientBackdrop() }) {
-        Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
+        Column(
+            Modifier.fillMaxSize().padding(horizontal = 20.dp)
+                .verticalScroll(rememberScrollState()),
+        ) {
             Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 CircleGlassButton("back", 36.dp, 18.dp) { onNavigate("BACK") }
                 Grow()
@@ -324,84 +343,156 @@ fun OfflineMaps13(onNavigate: (String) -> Unit) {
             }
             Text("Peta offline", Ts.h1, p.ink1, Modifier.padding(top = 14.dp))
             Text(
-                "Simpan informasi peta penting saat koneksi terbatas.",
+                "Peta yang sudah disimpan tetap terbaca tanpa sinyal.",
                 Ts.secondary, p.ink2, Modifier.padding(top = 4.dp),
             )
+
             Text("Peta tersimpan", tabular(16, FontWeight.SemiBold), p.ink1, Modifier.padding(top = 18.dp, bottom = 10.dp))
-            ForestTile(Modifier.fillMaxWidth().height(134.dp)) {
-                Column(Modifier.fillMaxSize().padding(16.dp)) {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-                        Column(Modifier.weight(1f)) {
-                            Text("Purwokerto & Banyumas", tabular(16, FontWeight.SemiBold), Color(0xFFFAFAF7))
-                            Text("Banyumas · tersedia offline", tabular(13), Color(0xFFE5EBDD))
-                        }
-                        Box(
-                            Modifier.clip(RoundedCornerShape(8.dp)).background(Color(0xFFFAFAF7))
-                                .padding(horizontal = 10.dp, vertical = 4.dp),
-                        ) { Text("Tersedia offline", tabular(11, FontWeight.SemiBold), Color(0xFF294936)) }
-                    }
-                    Row(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Box(
-                            Modifier.weight(1f).height(38.dp).clickable { onNavigate("12") }
-                                .clip(RoundedCornerShape(12.dp)).background(Color(0xFFFAFAF7)),
-                            contentAlignment = Alignment.Center,
-                        ) { Text("Buka", tabular(13, FontWeight.SemiBold), Color(0xFF294936)) }
-                        Box(
-                            Modifier.weight(1f).height(38.dp).clickable { state.offlineDownloaded = false }
-                                .clip(RoundedCornerShape(12.dp)).background(Color(0x29FAFAF7)),
-                            contentAlignment = Alignment.Center,
-                        ) { Text("Hapus", tabular(13, FontWeight.SemiBold), Color(0xFFFAFAF7)) }
-                    }
-                    if (!state.offlineDownloaded) {
-                        Text(
-                            "Dihapus — unduh lagi dari Area tersedia",
-                            tabular(11), Color(0xFFE5EBDD), Modifier.padding(top = 8.dp),
+            // Kartu ini sebelumnya hanya teks, padahal layarnya bernama "Peta offline": tidak ada
+            // peta sama sekali. Sekarang ada pratinjau ubin sungguhan di sekitar Purwokerto,
+            // dengan penanda paketnya.
+            ForestTile(Modifier.fillMaxWidth()) {
+                Column(Modifier.fillMaxSize()) {
+                    Box(Modifier.fillMaxWidth().height(104.dp)) {
+                        com.example.arahin.design.OsmMapThumb(
+                            PURWOKERTO.first, PURWOKERTO.second, Modifier.fillMaxSize(),
+                            zoom = 11f, markerColor = p.terra,
                         )
+                        // Pil status di kiri ATAS: di kiri bawah ia menimpa kredit "© OpenStreetMap"
+                        // yang wajib tetap terbaca.
+                        Box(
+                            Modifier.align(Alignment.TopStart).padding(10.dp)
+                                .clip(RoundedCornerShape(8.dp)).background(Color(0xE6FAFAF7))
+                                .padding(horizontal = 9.dp, vertical = 4.dp),
+                        ) {
+                            Text(
+                                if (state.offlineDownloaded) "Tersedia offline · ${ubinPaket} ubin $zoom"
+                                else "Belum disimpan · ${ubinPaket} ubin $zoom",
+                                tabular(11, FontWeight.SemiBold), Color(0xFF294936),
+                            )
+                        }
                     }
-                    if (false) {
+                    Column(Modifier.fillMaxSize().padding(16.dp)) {
+                        Text("Purwokerto & Banyumas", tabular(16, FontWeight.SemiBold), Color(0xFFFAFAF7))
+                        Text(
+                            if (state.offlineDownloaded) "Ubin peta di sekitar Purwokerto sudah ada di perangkat."
+                            else "Ubin peta belum ada di perangkat. Simpan dari Area tersedia di bawah.",
+                            tabular(12), Color(0xFFE5EBDD), Modifier.padding(top = 2.dp),
+                        )
+                        Row(
+                            Modifier.fillMaxWidth().padding(top = 14.dp),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            Box(
+                                Modifier.weight(1f).height(44.dp).clickable { onNavigate("12") }
+                                    .clip(RoundedCornerShape(13.dp)).background(Color(0xFFFAFAF7)),
+                                contentAlignment = Alignment.Center,
+                            ) { Text("Buka", tabular(14, FontWeight.SemiBold), Color(0xFF294936)) }
+                            Box(
+                                Modifier.weight(1f).height(44.dp)
+                                    .clickable { state.offlineDownloaded = false }
+                                    .clip(RoundedCornerShape(13.dp))
+                                    .border(1.dp, Color(0x99FAFAF7), RoundedCornerShape(13.dp)),
+                                contentAlignment = Alignment.Center,
+                            ) { Text("Hapus", tabular(14, FontWeight.SemiBold), Color(0xFFFAFAF7)) }
+                        }
                     }
                 }
             }
+
             Text("Area tersedia", tabular(16, FontWeight.SemiBold), p.ink1, Modifier.padding(top = 18.dp, bottom = 10.dp))
             OfflineAreas.forEach { area ->
-                var progress by remember { mutableStateOf(area.progress?.toFloat()) }
-                LaunchedEffect(progress) {
-                    val current = progress ?: return@LaunchedEffect
-                    if (current >= 100f) return@LaunchedEffect
-                    var value = current
-                    while (value < 100f) {
-                        delay(60)
-                        value = (value + 5f).coerceAtMost(100f)
-                        progress = value
-                    }
-                }
-                Card(Modifier.fillMaxWidth().padding(bottom = 12.dp).height(118.dp)) {
-                    Column(Modifier.fillMaxSize().padding(16.dp)) {
-                        Text(area.name, tabular(15, FontWeight.SemiBold), p.ink1, maxLines = 1, softWrap = false)
-                        Text(area.meta, tabular(12), p.ink2, Modifier.padding(top = 2.dp), maxLines = 2)
-                        Grow()
-                        if (progress != null) {
-                            Column {
-                                Row(Modifier.fillMaxWidth()) {
-                                    Text("Mengunduh paket offline...", tabular(12, FontWeight.SemiBold), p.metric, Modifier.weight(1f))
-                                    Text("${progress!!.toInt()}%", tabular(12, FontWeight.SemiBold), p.metric)
-                                }
+                val tersimpan = state.areaTersimpan(area.id)
+                val jumlah = remember(area.id) { OfflineTiles.tiles(area.lat, area.lng, area.spanDeg).size }
+                Card(Modifier.fillMaxWidth().padding(bottom = 12.dp)) {
+                    Column(Modifier.fillMaxSize()) {
+                        // Tiap area diberi pratinjau petanya sendiri, seperti kartu paket di atas:
+                        // layar bernama "Peta offline" sebaiknya memang memperlihatkan petanya.
+                        com.example.arahin.design.OsmMapThumb(
+                            area.lat, area.lng, Modifier.fillMaxWidth().height(84.dp),
+                            zoom = 11f, markerColor = p.terra,
+                        )
+                        Column(Modifier.fillMaxSize().padding(16.dp)) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                area.name, tabular(15, FontWeight.SemiBold), p.ink1,
+                                Modifier.weight(1f), maxLines = 1, softWrap = false,
+                            )
+                            if (tersimpan) {
                                 Box(
-                                    Modifier.fillMaxWidth().padding(top = 0.dp).height(6.dp)
-                                        .clip(RoundedCornerShape(3.dp)).background(p.divider),
-                                ) {
-                                    Box(Modifier.fillMaxWidth(progress!! / 100f).height(6.dp).background(p.green))
+                                    Modifier.clip(RoundedCornerShape(8.dp)).background(p.green)
+                                        .padding(horizontal = 9.dp, vertical = 4.dp),
+                                ) { Text("Tersimpan", tabular(11, FontWeight.SemiBold), Color(0xFFFAFAF7)) }
+                            }
+                        }
+                        Text(area.meta, tabular(12), p.ink2, Modifier.padding(top = 2.dp), maxLines = 2)
+
+                        when {
+                            // Kemajuan = ubin yang selesai dibagi total, bukan bilah yang jalan sendiri.
+                            sedangSimpan == area.id -> {
+                                val (selesai, total) = kemajuan
+                                val persen = if (total > 0) selesai * 100 / total else 0
+                                Column(Modifier.padding(top = 12.dp)) {
+                                    Row(Modifier.fillMaxWidth()) {
+                                        Text("Menyimpan ubin peta…", tabular(12, FontWeight.SemiBold), p.metric, Modifier.weight(1f))
+                                        Text("$selesai/$total ubin", tabular(12, FontWeight.SemiBold), p.metric)
+                                    }
+                                    Box(
+                                        Modifier.fillMaxWidth().padding(top = 6.dp).height(6.dp)
+                                            .clip(RoundedCornerShape(3.dp)).background(p.divider),
+                                    ) {
+                                        Box(Modifier.fillMaxWidth(persen / 100f).height(6.dp).background(p.green))
+                                    }
                                 }
                             }
-                        } else {
-                            PrimaryButton(
-                                "Unduh peta", Modifier.fillMaxWidth(), height = 32.dp, fontSize = 13,
-                                shape = RoundedCornerShape(12.dp),
-                            ) { progress = 0f }
+                            tersimpan -> {
+                                Row(
+                                    Modifier.fillMaxWidth().padding(top = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text("$jumlah ubin $zoom ada di perangkat", tabular(12), p.metric, Modifier.weight(1f))
+                                    // Tombol setinggi 40 dp supaya sebanding dengan tombol Unduh, bukan
+                                    // teks kecil yang terlihat seperti label.
+                                    Box(
+                                        Modifier.height(40.dp).clickable { state.lupakanArea(area.id) }
+                                            .clip(RoundedCornerShape(12.dp))
+                                            .border(1.dp, p.divider, RoundedCornerShape(12.dp))
+                                            .padding(horizontal = 16.dp),
+                                        contentAlignment = Alignment.Center,
+                                    ) { Text("Hapus", tabular(13, FontWeight.SemiBold), p.ink1) }
+                                }
+                            }
+                            else -> Column(Modifier.fillMaxWidth()) {
+                                if (gagalSimpan == area.id) {
+                                    Text(
+                                        "Gagal menyimpan: ${kemajuan.first} dari ${kemajuan.second} ubin. " +
+                                            "Periksa koneksi lalu coba lagi.",
+                                        tabular(12), p.terra, Modifier.padding(top = 10.dp),
+                                    )
+                                }
+                                PrimaryButton(
+                                    "Unduh", Modifier.fillMaxWidth().padding(top = 12.dp), height = 44.dp, fontSize = 14,
+                                    shape = RoundedCornerShape(13.dp),
+                                ) {
+                                    sedangSimpan = area.id
+                                    kemajuan = 0 to jumlah
+                                    gagalSimpan = null
+                                    scope.launch {
+                                        val hasil = OfflineTiles.simpan(konteks, area) { selesai, total ->
+                                            kemajuan = selesai to total
+                                        }
+                                        sedangSimpan = null
+                                        if (hasil.tersimpan) state.tandaiAreaTersimpan(area.id)
+                                        else gagalSimpan = area.id
+                                    }
+                                }
+                            }
+                        }
                         }
                     }
                 }
             }
+            Spacer(Modifier.height(24.dp))
         }
     }
 }

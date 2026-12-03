@@ -134,6 +134,7 @@ fun ArahinApp(startScreen: String? = null, @Suppress("UNUSED_PARAMETER") startTh
                     state.resultFilter, state.routeMode, state.plannerWindow, state.plannerStops,
                     state.plannerPrompt, state.gpsOn, state.avoidTolls, state.autoUpdate,
                     state.notifications, state.satellite, state.offlineDownloaded,
+                    state.offlineAreas.toList(),
                     state.routePreference, state.transportMode, state.locationAccuracy,
                     state.language, state.favorites.toList(), state.facilities.toList(),
                     state.recents.toList(), state.selectedPoi, state.homeLabel, state.officeLabel,
