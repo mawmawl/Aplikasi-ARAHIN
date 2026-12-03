@@ -126,6 +126,52 @@ def project(lat, lng, centre_lat, centre_lng, zoom, width, height, tile_px):
     return wx(lng) - origin_x, wy(lat) - origin_y
 
 
+def pohon(path="/sdcard/geo_state.xml"):
+    """Pohon aksesibilitas layar sekarang (untuk kolom isian dan baris hasil yang tidak terbaca OCR)."""
+    subprocess.run(ADB + ["shell", "uiautomator", "dump", path], capture_output=True, text=True)
+    return subprocess.run(ADB + ["shell", "cat", path], capture_output=True, text=True).stdout
+
+
+def simpul(pola):
+    """Titik tengah simpul pertama yang teksnya cocok [pola]; kolom EditText dilewati."""
+    for m in re.finditer(r'<node[^>]*text="([^"]*)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', pohon()):
+        if 'class="android.widget.EditText"' in m.group(0):
+            continue
+        if re.search(pola, m.group(1), re.IGNORECASE):
+            x1, y1, x2, y2 = (int(m.group(i)) for i in (2, 3, 4, 5))
+            return ((x1 + x2) // 2, (y1 + y2) // 2)
+    return None
+
+
+def pilih_tujuan(query, label):
+    """Tambahkan satu tujuan lewat pemilih, seperti pengguna: ketik namanya, ketuk hasilnya.
+
+    Layar Prediksi BBM tidak lagi mengisi tujuan sendiri, jadi uji ini harus memilihnya dulu —
+    kalau tidak, "tempat di bawah posisi" tidak pernah muncul di perbandingan.
+    """
+    found = texts(shot())
+    if not tap_text(found, "Pilih tujuan", "Ubah tujuan"):
+        return False
+    time.sleep(2.0)
+    m = re.search(r'class="android.widget.EditText"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', pohon())
+    if not m:
+        return False
+    x1, y1, x2, y2 = (int(g) for g in m.groups())
+    tap((x1 + x2) // 2, (y1 + y2) // 2, wait=0.9)
+    for _ in range(24):
+        sh(["shell", "input", "keyevent", "KEYCODE_DEL"])
+    sh(["shell", "input", "text", query])
+    time.sleep(1.8)
+    row = simpul(label)
+    if row is None:
+        return False
+    tap(*row, wait=1.6)
+    found = texts(shot())
+    tap_text(found, "Selesai")
+    time.sleep(2.0)
+    return True
+
+
 def check(name, ok, detail=""):
     checks.append(ok)
     print(f"{'PASS' if ok else 'FAIL'}  {name}" + (f"  [{detail[:140]}]" if detail else ""), flush=True)
@@ -144,7 +190,11 @@ def main():
     screen = wait_for(["sekali"], timeout=45)
     detail = next((t for t in screen if "dari lokasi" in t.lower()), "")
     check("the fuel screen measures from the device position", bool(detail), detail or str(sorted(screen)[:5]))
-    # Standing on Mie Gacoan means that destination is 0 km away; from the town centre it is ~4 km.
+    # Berdiri di Mie Gacoan berarti tujuan itu 0 km jauhnya; dari pusat kota ~4 km. Tujuannya tidak
+    # lagi terisi sendiri, jadi dipilih dulu dengan mengetik namanya di pemilih.
+    if not any("Gacoan" in t for t in screen):
+        pilih_tujuan("Gacoan", "Mie Gacoan")
+        screen = wait_for(["sekali"], timeout=40)
     # The comparison can be below the fold, so walk down the page looking for it.
     zero = []
     for _ in range(4):
