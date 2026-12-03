@@ -43,6 +43,10 @@ TURN_PATTERNS = re.compile(
 )
 HONEST = "belum bisa dihitung"
 checks = []
+# Pemeriksaan manuver hanya jalan kalau rute nyata tersedia. Kalau tidak, cabangnya berganti jadi
+# satu pemeriksaan "jujur offline" — jadi jumlah pemeriksaan berubah dan laporan "7/8" bisa dibaca
+# seolah ada fitur hilang. Hitungan yang dilewati dicetak supaya penyebutnya tidak menyesatkan.
+dilewati = 0
 
 
 def sh(args):
@@ -217,6 +221,7 @@ def main():
         check("the tile says it follows the real route", bool(follows),
               str([t for t in screen if "rute" in t.lower()][:2]))
     else:
+        dilewati += 2
         check(
             "without a route the screen says so instead of inventing turns",
             bool(honest) and not sentences,
@@ -302,7 +307,8 @@ def main():
     )
 
     passed = sum(1 for c in checks if c)
-    print(f"\n{passed}/{len(checks)} checks passed")
+    catatan = f" · {dilewati} pemeriksaan dilewati (tanpa rute nyata, bukan gagal)" if dilewati else ""
+    print(f"\n{passed}/{len(checks)} checks passed{catatan}")
     return 0 if passed == len(checks) else 1
 
 
