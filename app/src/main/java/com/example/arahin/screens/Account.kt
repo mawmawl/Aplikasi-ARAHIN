@@ -343,7 +343,8 @@ fun Settings17(onNavigate: (String) -> Unit) {
                     "Navigasi & mobilitas Purwokerto–Banyumas.\n\n" +
                         "Peta dan rute memakai OpenStreetMap. Prediksi bensin memakai konsumsi " +
                         "terukur setelah satu catatan isi bensin.",
-                ) { about = false }
+                    onDismiss = { about = false },
+                )
             }
         }
     }

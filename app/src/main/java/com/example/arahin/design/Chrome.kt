@@ -348,7 +348,13 @@ fun OptionSheet(
 
 /** Small confirmation dialog (About, delete, …). */
 @Composable
-fun InfoDialog(title: String, body: String, onDismiss: () -> Unit) {
+fun InfoDialog(
+    title: String,
+    body: String,
+    onDismiss: () -> Unit,
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null,
+) {
     val p = LocalPalette.current
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Box(
@@ -359,7 +365,12 @@ fun InfoDialog(title: String, body: String, onDismiss: () -> Unit) {
             Column(Modifier.fillMaxWidth().padding(18.dp)) {
                 Text(title, tabular(16, FontWeight.SemiBold), p.ink1)
                 Text(body, Ts.secondary, p.ink2, Modifier.padding(top = 8.dp))
-                PrimaryButton("Tutup", Modifier.fillMaxWidth().padding(top = 14.dp), height = 44.dp) { onDismiss() }
+                if (actionLabel != null && onAction != null) {
+                    PrimaryButton(actionLabel, Modifier.fillMaxWidth().padding(top = 14.dp), height = 44.dp) { onAction() }
+                    SecondaryButton("Batal", Modifier.fillMaxWidth().padding(top = 8.dp), height = 44.dp) { onDismiss() }
+                } else {
+                    PrimaryButton("Tutup", Modifier.fillMaxWidth().padding(top = 14.dp), height = 44.dp) { onDismiss() }
+                }
             }
         }
     }

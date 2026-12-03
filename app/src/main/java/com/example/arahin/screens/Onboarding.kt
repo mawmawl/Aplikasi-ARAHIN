@@ -26,6 +26,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -117,6 +121,8 @@ fun Login03(onNavigate: (String) -> Unit) {
     val p = LocalPalette.current
     val state = LocalArahinState.current
     val scope = rememberCoroutineScope()
+    // Dialog penjelasan untuk tombol Google; lihat komentar di tombolnya.
+    var googleNote by remember { mutableStateOf(false) }
     com.example.arahin.design.ScreenScaffold(backdrop = { GradientBackdrop() }) {
         // The fields scroll; the buttons stay pinned above the keyboard. A form whose submit button
         // hides behind the IME cannot be completed, which is exactly what happened before.
@@ -212,7 +218,22 @@ fun Login03(onNavigate: (String) -> Unit) {
                         )
                     }
                 }
-                val message = state.authError
+                if (googleNote) {
+        com.example.arahin.design.InfoDialog(
+            title = "Masuk dengan Google belum tersedia",
+            body = "Versi ini berjalan tanpa layanan Google, jadi tidak ada akun Google yang bisa " +
+                "dipakai untuk masuk. Kamu bisa lanjut sebagai tamu: semua fitur tetap bisa dicoba " +
+                "dan datanya tersimpan di perangkat ini. Masuk dengan email dan kata sandi tetap " +
+                "bisa dilakukan di layar ini.",
+            onDismiss = { googleNote = false },
+            actionLabel = "Lanjut sebagai tamu",
+            onAction = {
+                googleNote = false
+                onNavigate("04")
+            },
+        )
+    }
+    val message = state.authError
                     ?: if (!state.credentialsValid) {
                         "Lengkapi email dan kata sandi (min. 8 karakter, ada angka)."
                     } else null
@@ -224,7 +245,10 @@ fun Login03(onNavigate: (String) -> Unit) {
                     Text("atau", tabular(12), p.ink2, Modifier.padding(horizontal = 12.dp))
                     Box(Modifier.weight(1f).height(1.dp).background(p.divider))
                 }
-                SecondaryButton("Lanjutkan dengan Google", Modifier.fillMaxWidth()) { onNavigate("04") }
+                // Masuk dengan Google belum ada (aplikasi ini tidak memakai layanan Google), jadi
+                // tombolnya tidak boleh langsung membuka Beranda seolah-olah sudah masuk. Dialognya
+                // menjelaskan keadaan sebenarnya dan menawarkan lanjut sebagai tamu.
+                SecondaryButton("Lanjutkan dengan Google", Modifier.fillMaxWidth()) { googleNote = true }
                 com.example.arahin.design.VSpace(6.dp)
             }
 

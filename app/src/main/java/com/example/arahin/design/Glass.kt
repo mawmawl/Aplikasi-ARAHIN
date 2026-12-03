@@ -37,6 +37,7 @@ import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.GraphicsLayer
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -152,15 +153,19 @@ private fun setBlur(scope: GraphicsLayerScope, radiusPx: Float) {
 fun Glass(
     modifier: Modifier = Modifier,
     shape: Shape = RoundedCornerShape(Rs.lg),
-    blurRadius: Dp = 24.dp,
+    // Isi kartu pekat, jadi lapisan blur di belakangnya tidak akan terlihat: dibiarkan 0 agar tidak
+    // ada penggambaran yang sia-sia. Kartu yang masih ingin tembus pandang memakai GlassSheet.
+    blurRadius: Dp = 0.dp,
     shadowRadius: Dp = 12.dp,
     content: @Composable BoxScope.() -> Unit = {},
 ) {
     val p = LocalPalette.current
     GlassSurface(
-        modifier = modifier, shape = shape, fill = p.glass, border = p.glassBorder,
-        // Kilau atas-bawah: permukaan kaca tetap terang, tetapi tidak lagi satu warna datar.
-        gradientColors = listOf(p.glass, p.glass.copy(alpha = p.glass.alpha * 0.86f)),
+        modifier = modifier, shape = shape,
+        // Isi kartu dibuat pekat di atas warna halaman. Sebelumnya p.glass masih setengah transparan
+        // (alpha 65%), sehingga bayangan milik kartu itu sendiri menembus permukaannya dan terbaca
+        // sebagai bingkai gelap — "siluet kotak" — di dalam kartu putih.
+        fill = p.glass.compositeOver(p.page), border = p.glassBorder,
         blurRadius = blurRadius, shadowRadius = shadowRadius, shadowColor = Color(0x4D0E120F),
         content = content,
     )
