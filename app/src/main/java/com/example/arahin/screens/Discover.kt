@@ -128,9 +128,13 @@ fun Explore05(onNavigate: (String) -> Unit) {
                         poi.category == state.exploreFilter
                 }
                 .forEach { poi ->
-                Card(Modifier.fillMaxWidth().height(200.dp), shape = RoundedCornerShape(22.dp)) {
+                // Tinggi kartu dihitung dari isinya, bukan ditebak: 12 + peta 120 + 12 + nama 22 +
+                // alamat 18 + celah 8 + tombol 48 + 12 = 252. Sebelumnya kartu 200 dp dengan peta
+                // 104 dp dan tombol 40 dp, sehingga baris tombol terpotong tepi bawah kartu dan
+                // tombolnya terlihat ramping.
+                Card(Modifier.fillMaxWidth().height(252.dp), shape = RoundedCornerShape(22.dp)) {
                     Column(Modifier.fillMaxSize().padding(12.dp)) {
-                        Box(Modifier.fillMaxWidth().height(104.dp)) {
+                        Box(Modifier.fillMaxWidth().height(120.dp)) {
                             PoiMapThumb(poi, Modifier.fillMaxSize())
                             Badge(poi.category, Modifier.padding(12.dp))
                             Box(Modifier.align(Alignment.BottomEnd).padding(12.dp)) {
@@ -142,7 +146,7 @@ fun Explore05(onNavigate: (String) -> Unit) {
                         }
                         Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                             Text(
-                                poi.name, tabular(16, FontWeight.SemiBold), p.ink1,
+                                poi.name, tabular(17, FontWeight.SemiBold), p.ink1,
                                 Modifier.weight(1f), maxLines = 1, softWrap = false,
                             )
                             VIcon("star", 13.dp, p.gold, 1.2f)
@@ -152,8 +156,8 @@ fun Explore05(onNavigate: (String) -> Unit) {
                         Text(poi.location, Ts.secondary, p.ink2, Modifier.padding(top = 2.dp))
                         Grow()
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            SecondaryButton("Tambah ke rencana", Modifier.weight(1f), height = 40.dp, fontSize = 13, shape = RoundedCornerShape(12.dp)) { onNavigate("11") }
-                            PrimaryButton("Navigasi", Modifier.weight(1f), height = 40.dp, fontSize = 13, shape = RoundedCornerShape(12.dp)) {
+                            SecondaryButton("Tambah ke rencana", Modifier.weight(1f), height = 48.dp, fontSize = 14, shape = RoundedCornerShape(14.dp)) { onNavigate("11") }
+                            PrimaryButton("Navigasi", Modifier.weight(1f), height = 48.dp, fontSize = 14, shape = RoundedCornerShape(14.dp)) {
                                 // Tujuan harus dipilih dulu: layar rute (08) memakai tujuan yang
                                 // tersimpan, jadi tanpa ini ia bisa membuka tempat yang terakhir
                                 // dipilih — pernah terbuka rute ke SPBU dari tombol Society.
