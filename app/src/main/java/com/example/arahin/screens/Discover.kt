@@ -464,7 +464,10 @@ fun PoiDetail07(onNavigate: (String) -> Unit) {
                                 }
                             }
                             Row(Modifier.fillMaxWidth().padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                PrimaryButton("Mulai navigasi", Modifier.weight(1.9f), height = 50.dp, icon = "navigate") { onNavigate("09") }
+                                PrimaryButton("Mulai navigasi", Modifier.weight(1.9f), height = 50.dp, icon = "navigate") {
+                                    state.startNavigation(poi.id)
+                                    onNavigate("09")
+                                }
                                 SecondaryButton("Tambah ke rencana", Modifier.weight(1f), height = 50.dp, fontSize = 13, shape = RoundedCornerShape(14.dp)) { onNavigate("11") }
                             }
                             Text("Tentang", tabular(17, FontWeight.SemiBold), p.ink1, Modifier.padding(top = 20.dp))
@@ -501,7 +504,10 @@ fun PoiDetail07(onNavigate: (String) -> Unit) {
                                 )
                             }
                             Grow()
-                            PrimaryButton("Mulai navigasi", Modifier.fillMaxWidth(), height = 50.dp, icon = "navigate") { onNavigate("09") }
+                            PrimaryButton("Mulai navigasi", Modifier.fillMaxWidth(), height = 50.dp, icon = "navigate") {
+                                state.startNavigation(poi.id)
+                                onNavigate("09")
+                            }
                             HomeIndicator()
                         }
                     }

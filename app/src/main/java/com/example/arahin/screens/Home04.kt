@@ -167,7 +167,18 @@ fun Home04(onNavigate: (String) -> Unit) {
             }
 
             // bento 1 — route quick resume
-            Glass(Modifier.fillMaxWidth().height(84.dp)) {
+            val tujuanKartu = state.navActive ?: state.chosenDestination
+            Glass(
+                Modifier.fillMaxWidth().height(84.dp)
+                    .clickable {
+                        if (tujuanKartu != null) {
+                            state.startNavigation(tujuanKartu.id)
+                            onNavigate("09")
+                        } else {
+                            onNavigate("06")
+                        }
+                    },
+            ) {
                 Row(
                     Modifier.fillMaxSize().padding(14.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -177,25 +188,57 @@ fun Home04(onNavigate: (String) -> Unit) {
                         contentAlignment = Alignment.Center,
                     ) { com.example.arahin.design.VIcon("route", 18.dp, p.onPrimary, 1.75f) }
                     HSpace(14.dp)
+                    // Tiga keadaan, semuanya jujur terhadap isi aplikasi:
+                    // 1. ada navigasi berjalan -> tampilkan tujuan yang sedang dinavigasi
+                    // 2. pengguna sudah memilih tujuan -> tampilkan tujuan itu, angka dari rute nyata
+                    // 3. belum ada tujuan -> jangan mengarang rute; ajak mencari tujuan
+                    val berjalan = state.navActive
+                    val dipilih = state.chosenDestination
+                    val tujuan = berjalan ?: dipilih
+                    val ringkas = tujuan?.let { state.routeResumeFor(it.id) }
                     Column(Modifier.weight(1f)) {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            Text("Purwokerto → Baturraden", tabular(14, FontWeight.SemiBold), p.ink1, Modifier.weight(1f), maxLines = 1)
-                            HSpace(8.dp)
-                            Text("18,4 km", tabular(11, FontWeight.SemiBold), p.metric)
+                            Text(
+                                when {
+                                    berjalan != null -> "Sedang ke ${berjalan.shortName}"
+                                    dipilih != null -> "${state.originLabel} → ${dipilih.shortName}"
+                                    else -> "Belum ada tujuan"
+                                },
+                                tabular(14, FontWeight.SemiBold), p.ink1, Modifier.weight(1f), maxLines = 1,
+                            )
+                            val sisa = if (berjalan != null) {
+                                state.navRemainingM?.let { com.example.arahin.data.Directions.distanceLabel(it) }
+                            } else {
+                                ringkas?.km
+                            }
+                            if (sisa != null) {
+                                HSpace(8.dp)
+                                Text(sisa, tabular(11, FontWeight.SemiBold), p.metric)
+                            }
                         }
                         VSpace(2.dp)
-                        Text("Jl. Raya Baturraden · 32 menit", tabular(12), p.ink2)
-                        VSpace(8.dp)
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(Modifier.weight(1f).height(3.dp).clip(RoundedCornerShape(2.dp)).background(p.divider)) {
-                                Box(Modifier.width(80.dp).height(3.dp).background(p.green))
-                            }
-                            HSpace(8.dp)
-                            Text("32m", tabular(10), p.ink2)
-                        }
+                        Text(
+                            when {
+                                berjalan != null -> "Ketuk untuk melanjutkan navigasi"
+                                ringkas != null ->
+                                    "${tujuan?.address?.ifEmpty { tujuan.location }.orEmpty()} · ${ringkas.minutes}"
+                                dipilih != null -> "Ketuk untuk menghitung rute, jarak, dan waktu"
+                                else -> "Cari tempat tujuan, lalu rutenya muncul di sini"
+                            },
+                            tabular(12), p.ink2, maxLines = 2,
+                        )
                     }
                     HSpace(8.dp)
-                    CircleGlassButton("navigate", 36.dp, 17.dp) { onNavigate("09") }
+                    if (tujuan != null) {
+                        // Membuka rute dari kartu juga memulai sesi navigasi, jadi kartunya ikut
+                        // berubah menjadi "Sedang ke …" saat pengguna kembali ke Beranda.
+                        CircleGlassButton("navigate", 36.dp, 17.dp) {
+                            state.startNavigation(tujuan.id)
+                            onNavigate("09")
+                        }
+                    } else {
+                        CircleGlassButton("search", 36.dp, 17.dp) { onNavigate("06") }
+                    }
                 }
             }
 
@@ -261,7 +304,13 @@ fun Home04(onNavigate: (String) -> Unit) {
                             Box(Modifier.padding(top = 6.dp).size(10.dp).clip(RoundedCornerShape(5.dp)).background(p.green))
                         }
                         Grow()
-                        Text("Banyumas · 32 menit", tabular(11), Color(0xFF737A73))
+                        Text(
+                            // Sebuah lokasi tidak punya waktu tempuh. Yang bisa dikatakan: ketelitian
+                            // posisinya, atau dari mana jarak diukur kalau belum ada posisi.
+                            state.userFix?.accuracyM?.let { "Banyumas · posisi ±${it.toInt()} m" }
+                                ?: "Banyumas · dari pusat kota",
+                            tabular(11), Color(0xFF737A73),
+                        )
                         VSpace(6.dp)
                         Row(
                             Modifier.clickable { state.gpsOn = !state.gpsOn },
@@ -301,7 +350,10 @@ fun Home04(onNavigate: (String) -> Unit) {
                         Text("Banyumas · siap offline", tabular(12), p.ink2)
                     }
                 }
-                Glass(Modifier.weight(1f).fillMaxSize().clickable { onNavigate("08") }) {
+                Glass(
+                    Modifier.weight(1f).fillMaxSize()
+                        .clickable { onNavigate(if (state.navActive != null || state.chosenDestination != null) "08" else "06") },
+                ) {
                     Column(
                         Modifier.fillMaxSize().padding(14.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
@@ -329,13 +381,27 @@ fun Home04(onNavigate: (String) -> Unit) {
                                 )
                             }
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text("18.4", tabular(14, FontWeight.Bold))
+                                val kini = state.navActive ?: state.chosenDestination
+                                val ringkas = kini?.let { state.routeResumeFor(it.id) }
+                                Text(
+                                    ringkas?.km?.removeSuffix(" km") ?: "—",
+                                    tabular(14, FontWeight.Bold),
+                                )
                                 Text("km", tabular(10), p.ink2)
                             }
                         }
                         Grow()
                         Text("Rute berikutnya", tabular(12, FontWeight.SemiBold))
-                        Text("Baturraden · 32 menit", tabular(10), p.ink2)
+                        val kini = state.navActive ?: state.chosenDestination
+                        val ringkas = kini?.let { state.routeResumeFor(it.id) }
+                        Text(
+                            when {
+                                kini == null -> "Pilih tujuan dulu"
+                                ringkas == null -> "${kini.shortName} · belum dihitung"
+                                else -> "${kini.shortName} · ${ringkas.minutes}"
+                            },
+                            tabular(10), p.ink2, maxLines = 1,
+                        )
                     }
                 }
             }

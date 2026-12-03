@@ -122,6 +122,79 @@ class ArahinState {
     /** The picked places, resolved and in order; unknown ids are dropped rather than crashing. */
     fun fuelDestinations(): List<Poi> = fuelPicks.mapNotNull { placeById(it) }
 
+    /**
+     * Tujuan yang dibuka layar rute (08) dan navigasi (09).
+     *
+     * Satu sumber untuk ketiganya bersama kartu rute di Beranda. Sebelumnya kartu Beranda menulis
+     * "Purwokerto → Baturraden" sebagai teks tetap, sementara layar rute memakai pilihan pengguna —
+     * begitu lokasi HP menyala, kartu dan layar yang dibukanya menunjuk tujuan yang berbeda.
+     */
+    val navDestination: Poi get() = placeById(selectedPoi) ?: Pois.baturraden
+
+    /**
+     * Tujuan yang benar-benar dipilih pengguna, tanpa cadangan. Beranda memakai ini supaya tidak
+     * menampilkan rute ke tempat yang tidak pernah dipilih.
+     */
+    val chosenDestination: Poi? get() = placeById(selectedPoi)
+
+    /**
+     * Navigasi yang sedang berjalan (dibuka dari "Mulai navigasi"). Beranda menampilkan tujuan ini,
+     * jadi kartunya selalu menunjuk tempat yang sedang dinavigasi.
+     */
+    var navActiveId by mutableStateOf<String?>(null)
+        private set
+
+    /** Sisa jarak menurut rute yang sedang dipakai; diisi layar navigasi saat pengguna bergerak. */
+    var navRemainingM by mutableStateOf<Double?>(null)
+        private set
+
+    val navActive: Poi? get() = placeById(navActiveId)
+
+    fun startNavigation(poiId: String) {
+        navActiveId = poiId
+        navRemainingM = null
+    }
+
+    fun updateNavigationRemaining(remainingM: Double?) {
+        navRemainingM = remainingM
+    }
+
+    fun stopNavigation() {
+        navActiveId = null
+        navRemainingM = null
+    }
+
+    /**
+     * Ringkasan rute terakhir yang benar-benar dihitung layar rute, beserta titik awalnya.
+     *
+     * Titik awal disimpan sebagai koordinat, bukan hanya nama: pengguna yang sudah bergerak lebih dari
+     * [RESUME_NEAR_M] tidak boleh melihat jarak dari posisi lamanya.
+     */
+    data class RouteResume(
+        val poiId: String,
+        val fromLat: Double,
+        val fromLng: Double,
+        val km: String,
+        val minutes: String,
+    )
+
+    /**
+     * Diisi layar rute setelah rutenya benar-benar terhitung. Beranda tidak menghitung rute sendiri,
+     * jadi selama catatan ini belum ada atau tidak cocok dengan tujuan/titik awal sekarang, Beranda
+     * tidak menampilkan jarak maupun waktu — lebih baik kosong daripada angka karangan.
+     */
+    var routeResume by mutableStateOf<RouteResume?>(null)
+        private set
+
+    fun noteRouteResume(poiId: String, km: String, minutes: String) {
+        val from = origin
+        routeResume = RouteResume(poiId, from.first, from.second, km, minutes)
+    }
+
+    /** Catatan rute yang masih berlaku untuk [poiId] dari posisi pengguna sekarang. */
+    fun routeResumeFor(poiId: String): RouteResume? =
+        routeResume?.takeIf { berlaku(it, poiId, origin) }
+
     fun isFavorite(id: String) = favorites.contains(id)
 
     fun toggleFavorite(id: String) {
@@ -478,7 +551,7 @@ class ArahinState {
 
     fun logoutLabel(): String = if (loggedIn) "Keluar" else "Masuk"
 
-    private companion object {
+    companion object {
         const val PREFS = "arahin_state"
         const val KEY_USER_ID = "userId"
         const val RECENTS_KEPT = 6
@@ -486,6 +559,18 @@ class ArahinState {
 
         /** Half a tank: the middle of the gauge, so the screen opens on a useful example. */
         const val DEFAULT_FUEL_BARS = 3
+
+        /** Jarak maksimum titik awal catatan rute (untuk kartu Beranda) dari posisi sekarang. */
+        const val RESUME_NEAR_M = 50.0
+
+        /**
+         * Catatan rute masih bisa dipakai kalau tujuannya sama dan titik awalnya masih dekat posisi
+         * sekarang. Dipisah dari [ArahinState] supaya bisa diuji tanpa memasang posisi palsu.
+         */
+        fun berlaku(catatan: RouteResume?, poiId: String, origin: Pair<Double, Double>): Boolean {
+            if (catatan == null || catatan.poiId != poiId) return false
+            return Routing.haversine(origin, catatan.fromLat to catatan.fromLng) <= RESUME_NEAR_M
+        }
 
     }
 }

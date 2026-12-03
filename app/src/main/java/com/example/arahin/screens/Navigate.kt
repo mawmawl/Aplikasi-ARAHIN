@@ -67,9 +67,8 @@ fun RoutePreview08(onNavigate: (String) -> Unit) {
     val context = LocalContext.current
     // Destination comes from the app's selection (search result or map pin), the origin from the
     // device's last fix when permission allows — otherwise the town centre.
-    val destination = remember(state.selectedPoi) {
-        com.example.arahin.data.placeById(state.selectedPoi) ?: com.example.arahin.data.Pois.baturraden
-    }
+    // Tujuan yang sama dengan kartu rute di Beranda: satu sumber di AppState, bukan teks per layar.
+    val destination = state.navDestination
     // Distances are measured from the device's own position; the town centre is only the fallback.
     val origin = state.origin
     var route by remember { mutableStateOf<com.example.arahin.data.RouteResult?>(null) }
@@ -139,6 +138,13 @@ fun RoutePreview08(onNavigate: (String) -> Unit) {
             it.distanceMeters,
             com.example.arahin.data.Routing.haversine(routeOrigin, destination.latLng() ?: routeOrigin),
         )
+    }
+    // Catat rute yang benar-benar dipakai, supaya Beranda menampilkan angka yang sama — bukan teks tetap.
+    LaunchedEffect(route, plannedLabel) {
+        val r = route ?: return@LaunchedEffect
+        if (r.distanceMeters > 0.0) {
+            state.noteRouteResume(destination.id, r.distanceLabel, plannedLabel)
+        }
     }
     val etaText = route?.durationLabel ?: "..."
     val distText = route?.distanceLabel ?: "…"
@@ -286,6 +292,8 @@ fun RoutePreview08(onNavigate: (String) -> Unit) {
                             distance = route?.distanceLabel ?: "-",
                             duration = route?.durationLabel ?: "-",
                         )
+                        // Beranda mengikuti tujuan yang sedang dinavigasi.
+                        state.startNavigation(destination.id)
                         onNavigate("09")
                     }
                     HomeIndicator()
@@ -301,9 +309,8 @@ fun SmartNavigation09(onNavigate: (String) -> Unit) {
     val p = LocalPalette.current
     val state = LocalArahinState.current
     val context = LocalContext.current
-    val destination = remember(state.selectedPoi) {
-        com.example.arahin.data.placeById(state.selectedPoi) ?: com.example.arahin.data.Pois.baturraden
-    }
+    // Tujuan yang sama dengan kartu rute di Beranda: satu sumber di AppState, bukan teks per layar.
+    val destination = state.navDestination
     // Distances are measured from the device's own position; the town centre is only the fallback.
     val origin = state.origin
     var route by remember { mutableStateOf<com.example.arahin.data.RouteResult?>(null) }
@@ -345,9 +352,21 @@ fun SmartNavigation09(onNavigate: (String) -> Unit) {
     }
     // Turn-by-turn: how far along the route the rider already is, which manoeuvre that is, and the
     // next few. The arithmetic lives in Directions so it is unit-tested instead of eyeballed.
+    LaunchedEffect(route) {
+        val r = route ?: return@LaunchedEffect
+        if (r.distanceMeters > 0.0) {
+            state.noteRouteResume(destination.id, r.distanceLabel, r.durationLabel)
+        }
+    }
+    // Sisa jarak untuk kartu Beranda: dari panjang rute dikurangi jarak yang sudah ditempuh.
     val steps = route?.steps.orEmpty()
     val travelled = remember(route, origin) {
         route?.points?.let { Directions.progressMetres(it, origin) } ?: 0.0
+    }
+    // Sisa jarak untuk kartu Beranda: panjang rute dikurangi jarak yang sudah ditempuh.
+    LaunchedEffect(route, travelled) {
+        val r = route ?: return@LaunchedEffect
+        state.updateNavigationRemaining((r.distanceMeters - travelled).coerceAtLeast(0.0))
     }
     val currentStep = remember(steps, travelled) { Directions.current(steps, travelled) }
     val upcomingSteps = remember(steps, travelled) { Directions.upcoming(steps, travelled, 3) }
@@ -505,7 +524,10 @@ fun SmartNavigation09(onNavigate: (String) -> Unit) {
                     }
                     Box(
                         Modifier.fillMaxWidth().padding(top = 14.dp).height(46.dp)
-                            .clickable { onNavigate("04") }
+                            .clickable {
+                                state.stopNavigation()
+                                onNavigate("04")
+                            }
                             .clip(RoundedCornerShape(14.dp)).background(p.terra),
                         contentAlignment = Alignment.Center,
                     ) {
