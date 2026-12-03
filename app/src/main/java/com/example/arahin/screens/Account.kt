@@ -61,7 +61,7 @@ fun Favorites14(onNavigate: (String) -> Unit) {
             Modifier.fillMaxSize().padding(horizontal = 20.dp)
                 .verticalScroll(rememberScrollState()),
         ) {
-            CircleGlassButton("back", 36.dp, 18.dp) { onNavigate("15") }
+            CircleGlassButton("back", 36.dp, 18.dp) { onNavigate("BACK") }
             Text("Favorit", Ts.h1, p.ink1, Modifier.padding(top = 12.dp))
             Text("Tempat yang ingin kamu simpan.", Ts.secondary, p.ink2, Modifier.padding(top = 4.dp))
             Row(
@@ -239,7 +239,7 @@ fun TripHistory16(onNavigate: (String) -> Unit) {
     ScreenScaffold(backdrop = { GradientBackdrop() }, dock = "Profile", onNavigate = onNavigate) {
         Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
             Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                CircleGlassButton("back", 36.dp, 18.dp) { onNavigate("15") }
+                CircleGlassButton("back", 36.dp, 18.dp) { onNavigate("BACK") }
                 HSpace(12.dp)
                 Text("Riwayat perjalanan", tabular(24, FontWeight.Bold), p.ink1)
             }
@@ -291,7 +291,7 @@ fun Settings17(onNavigate: (String) -> Unit) {
                     .verticalScroll(rememberScrollState()),
             ) {
                 Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    CircleGlassButton("back", 36.dp, 18.dp) { onNavigate("15") }
+                    CircleGlassButton("back", 36.dp, 18.dp) { onNavigate("BACK") }
                     HSpace(12.dp)
                     Text("Pengaturan", tabular(24, FontWeight.Bold), p.ink1)
                 }

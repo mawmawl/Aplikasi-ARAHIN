@@ -176,7 +176,7 @@ fun Fuel19(onNavigate: (String) -> Unit) {
                 .verticalScroll(rememberScrollState()),
         ) {
             Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                CircleGlassButton("back", 36.dp, 18.dp) { onNavigate("04") }
+                CircleGlassButton("back", 36.dp, 18.dp) { onNavigate("BACK") }
                 HSpace(12.dp)
                 Column(Modifier.weight(1f)) {
                     Text("Prediksi Bahan Bakar", tabular(21, FontWeight.Bold), p.ink1)

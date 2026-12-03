@@ -147,6 +147,12 @@ fun ArahinApp(startScreen: String? = null, @Suppress("UNUSED_PARAMETER") startTh
         // (deep-linked screens have nothing to pop, and "back = Home" is wrong for Settings).
         val entry by nav.currentBackStackEntryAsState()
         val route = entry?.destination?.route
+        // Tumpukan navigasi dicatat di log: perilaku tombol kembali hanya bisa diperiksa dari sana,
+        // karena dump layar emulator sering tertinggal satu layar di belakang animasi.
+        androidx.compose.runtime.LaunchedEffect(route) {
+            val tumpukan = nav.currentBackStack.value.mapNotNull { it.destination.route }
+            android.util.Log.d("ArahinNav", "layar=$route tumpukan=${tumpukan.joinToString(">")}")
+        }
         BackHandler(enabled = route != null && route != Routes.HOME && route != Routes.SPLASH) {
             if (!nav.popBackStack()) {
                 nav.navigate(parents[route] ?: Routes.HOME) { launchSingleTop = true }
@@ -175,7 +181,20 @@ fun ArahinApp(startScreen: String? = null, @Suppress("UNUSED_PARAMETER") startTh
                     composable(id) {
                         Screen(id) { target ->
                             if (target == "BACK") {
-                                nav.popBackStack()
+                                // Tombol kembali/X di layar harus menutup layar yang benar-benar
+                                // dibuka sebelumnya. Kalau tidak ada yang bisa ditutup (layar dibuka
+                                // langsung lewat tautan), pakai induk layarnya, jangan Beranda terus.
+                                if (!nav.popBackStack()) {
+                                    nav.navigate(parents[id] ?: Routes.HOME) { launchSingleTop = true }
+                                }
+                            } else if (target == Routes.HOME || target == Routes.SPLASH) {
+                                // Masuk ke Beranda — setelah perkenalan, masuk, atau dari menu — tidak boleh
+                                // menyisakan rangkaian layar perkenalan di belakangnya: tombol kembali dari
+                                // Beranda jadi membawa pengguna ke layar pembuka lagi, bukan keluar aplikasi.
+                                nav.navigate(target) {
+                                    popUpTo(Routes.SPLASH) { inclusive = true }
+                                    launchSingleTop = true
+                                }
                             } else {
                                 nav.navigate(target)
                             }

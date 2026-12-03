@@ -176,7 +176,7 @@ fun RoutePreview08(onNavigate: (String) -> Unit) {
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.Top,
             ) {
-                CircleGlassButton("back", 40.dp, 18.dp, sheet = true) { onNavigate("04") }
+                CircleGlassButton("back", 40.dp, 18.dp, sheet = true) { onNavigate("BACK") }
                 HSpace(10.dp)
                 GlassSheet(Modifier.weight(1f).height(92.dp), shape = RoundedCornerShape(16.dp)) {
                     Column(Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {

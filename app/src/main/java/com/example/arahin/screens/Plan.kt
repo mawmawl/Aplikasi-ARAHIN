@@ -173,7 +173,7 @@ fun TripPlan11(onNavigate: (String) -> Unit) {
                     .verticalScroll(rememberScrollState()),
             ) {
                 Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    CircleGlassButton("back", 36.dp, 18.dp) { onNavigate("10") }
+                    CircleGlassButton("back", 36.dp, 18.dp) { onNavigate("BACK") }
                     HSpace(12.dp)
                     Text("Rencana perjalananmu", Ts.h2, p.ink1, Modifier.weight(1f))
                     Box(Modifier.clickable { state.tripSaved = !state.tripSaved }) {

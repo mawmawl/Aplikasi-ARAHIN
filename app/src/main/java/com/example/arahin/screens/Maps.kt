@@ -315,7 +315,7 @@ fun OfflineMaps13(onNavigate: (String) -> Unit) {
     ScreenScaffold(backdrop = { GradientBackdrop() }) {
         Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
             Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                CircleGlassButton("back", 36.dp, 18.dp) { onNavigate("12") }
+                CircleGlassButton("back", 36.dp, 18.dp) { onNavigate("BACK") }
                 Grow()
                 Box(
                     Modifier.clip(RoundedCornerShape(13.dp)).background(p.badge)

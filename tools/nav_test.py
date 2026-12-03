@@ -84,6 +84,73 @@ def launch(screen, wait=18):
     time.sleep(wait)
 
 
+def _bounds(node):
+    import xml.etree.ElementTree as ET
+    b = node.get("bounds") or ""
+    m = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]", b)
+    return tuple(int(g) for g in m.groups()) if m else None
+
+
+def ui_click(label_re, wait=2.5):
+    """Ketuk baris yang memuat [label_re].
+
+    Yang diketuk adalah **simpul yang bisa diketuk di atasnya** (baris menu), bukan teks labelnya:
+    di Compose, teks dan baris yang menangani ketukan adalah dua simpul berbeda, dan mengetuk teks
+    kadang hanya menyentuh area yang tidak meneruskan ketukan.
+    """
+    import xml.etree.ElementTree as ET
+    sh(["shell", "uiautomator", "dump", "/sdcard/nav_test_ui.xml"])
+    xml = sh(["shell", "cat", "/sdcard/nav_test_ui.xml"])
+    try:
+        root = ET.fromstring(xml)
+    except ET.ParseError:
+        return False
+    induk = {anak: ortu for ortu in root.iter() for anak in ortu}
+    for node in root.iter("node"):
+        teks = (node.get("text") or "") or (node.get("content-desc") or "")
+        if not re.search(label_re, teks, re.I):
+            continue
+        calon = node
+        while calon is not None and calon.get("clickable") != "true":
+            calon = induk.get(calon)
+        b = _bounds(calon if calon is not None else node)
+        if not b:
+            continue
+        x1, y1, x2, y2 = b
+        sh(["shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2)])
+        time.sleep(wait)
+        return True
+    return False
+
+
+def ui_click_topleft(wait=2.5):
+    """Ketuk tombol pertama yang bisa diketuk di kiri atas (menu di Beranda, kembali/X di layar lain).
+
+    Dicari lewat pohon aksesibilitas, bukan koordinat tetap, karena tombolnya ikon tanpa teks.
+    """
+    sh(["shell", "uiautomator", "dump", "/sdcard/nav_test_ui.xml"])
+    xml = sh(["shell", "cat", "/sdcard/nav_test_ui.xml"])
+    for m in re.finditer(r'<node[^>]*clickable="true"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', xml):
+        x1, y1, x2, y2 = (int(m.group(i)) for i in range(1, 5))
+        if x1 < 240 and y1 < 300 and (x2 - x1) > 40 and (y2 - y1) > 40:
+            sh(["shell", "input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2)])
+            time.sleep(wait)
+            return True
+    return False
+
+
+def ui_until(pred, timeout=12.0):
+    """Tunggu sampai layar memenuhi [pred]; kembalikan teks terakhir (animasi butuh waktu)."""
+    deadline = time.time() + timeout
+    last = []
+    while time.time() < deadline:
+        last = ui_texts()
+        if pred(last):
+            return last
+        time.sleep(1.0)
+    return last
+
+
 def check(name, ok, detail=""):
     checks.append(ok)
     print(f"{'PASS' if ok else 'FAIL'}  {name}" + (f"  [{detail[:160]}]" if detail else ""), flush=True)
@@ -158,6 +225,53 @@ def main():
         print("     note: the device could not reach the routing server in this run, so the honest\n"
               "           state is what was checked. Manoeuvres are also covered by DirectionsTest (a\n"
               "           real OSRM reply) and ManoeuvreCardTest (rendered on the device).")
+
+    # ---------------------------------------- 7. tombol kembali ke layar asal, bukan induk tetap
+    # Regresi: dari Beranda, menu (garis dua) > Favorit, lalu tanda silang/kembali dulu membuka Profil
+    # karena tombolnya memakai induk tetap, bukan layar yang benar-benar dibuka sebelumnya.
+    launch("04", wait=12)
+    home = ui_texts()
+    if not any("mau ke mana" in t.lower() for t in home):
+        ui_click("^Beranda$", 3.0)
+        home = ui_texts()
+    check("Beranda tampil sebelum uji kembali", any("mau ke mana" in t.lower() for t in home), str(home[:3]))
+
+    menu = ui_click_topleft(3.0)
+    sheet = ui_texts()
+    check("menu garis dua terbuka", menu and any(t.strip() == "Favorit" for t in sheet), str(sheet[:4]))
+
+    ui_click("^Favorit$", 1.0)
+    fav = ui_until(lambda t: any("tempat yang ingin kamu simpan" in s.lower() for s in t))
+    check(
+        "Favorit terbuka dari menu Beranda",
+        any("tempat yang ingin kamu simpan" in t.lower() for t in fav),
+        str(fav[:3]),
+    )
+
+    ui_click_topleft(3.5)
+    balik = ui_texts()
+    check(
+        "kembali dari Favorit mengembalikan ke Beranda, bukan Profil",
+        any("mau ke mana" in t.lower() for t in balik) and not any("ARAHIN KAMU" in t for t in balik),
+        str(balik[:4]),
+    )
+
+    # Dari Profil, Favorit harus kembali ke Profil (layar asal yang berbeda).
+    ui_click("^Profil$", 1.0)
+    profil = ui_until(lambda t: any("ARAHIN KAMU" in s or "Masuk sebagai tamu" in s for s in t))
+    if any("ARAHIN KAMU" in t or "Masuk sebagai tamu" in t for t in profil):
+        ui_click("^Favorit$", 1.0)
+        fav2 = ui_until(lambda t: any("tempat yang ingin kamu simpan" in s.lower() for s in t))
+        ui_click_topleft(1.0)
+        balik2 = ui_until(lambda t: any("ARAHIN KAMU" in s or "Masuk sebagai tamu" in s or "mau ke mana" in s.lower() for s in t))
+        check(
+            "kembali dari Favorit (dibuka dari Profil) mengembalikan ke Profil",
+            any("ARAHIN KAMU" in t or "Masuk sebagai tamu" in t for t in balik2),
+            str(balik2[:4]),
+        )
+    else:
+        check("kembali dari Favorit (dibuka dari Profil) mengembalikan ke Profil", False,
+              f"layar Profil tidak terbuka: {str(profil[:3])}")
 
     passed = sum(1 for c in checks if c)
     print(f"\n{passed}/{len(checks)} checks passed")

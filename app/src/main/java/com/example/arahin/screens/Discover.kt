@@ -406,7 +406,7 @@ fun PoiDetail07(onNavigate: (String) -> Unit) {
                         Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        CircleGlassButton("back", 40.dp, 18.dp) { onNavigate("05") }
+                        CircleGlassButton("back", 40.dp, 18.dp) { onNavigate("BACK") }
                         Grow()
                         CircleGlassButton(
                             "heart", 40.dp, 17.dp,
