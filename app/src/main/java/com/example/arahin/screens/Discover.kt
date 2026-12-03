@@ -153,7 +153,13 @@ fun Explore05(onNavigate: (String) -> Unit) {
                         Grow()
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             SecondaryButton("Tambah ke rencana", Modifier.weight(1f), height = 40.dp, fontSize = 13, shape = RoundedCornerShape(12.dp)) { onNavigate("11") }
-                            PrimaryButton("Navigasi", Modifier.weight(1f), height = 40.dp, fontSize = 13, shape = RoundedCornerShape(12.dp)) { onNavigate("08") }
+                            PrimaryButton("Navigasi", Modifier.weight(1f), height = 40.dp, fontSize = 13, shape = RoundedCornerShape(12.dp)) {
+                                // Tujuan harus dipilih dulu: layar rute (08) memakai tujuan yang
+                                // tersimpan, jadi tanpa ini ia bisa membuka tempat yang terakhir
+                                // dipilih — pernah terbuka rute ke SPBU dari tombol Society.
+                                state.chooseDestination(poi.id)
+                                onNavigate("08")
+                            }
                         }
                     }
                 }

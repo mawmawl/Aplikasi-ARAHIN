@@ -104,7 +104,10 @@ fun Favorites14(onNavigate: (String) -> Unit) {
                         Grow()
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             SecondaryButton("Tambah ke rencana", Modifier.weight(1f), height = 38.dp, fontSize = 12, shape = RoundedCornerShape(12.dp)) { onNavigate("11") }
-                            PrimaryButton("Navigasi", Modifier.weight(1f), height = 38.dp, fontSize = 12, shape = RoundedCornerShape(12.dp)) { onNavigate("08") }
+                            PrimaryButton("Navigasi", Modifier.weight(1f), height = 38.dp, fontSize = 12, shape = RoundedCornerShape(12.dp)) {
+                                state.chooseDestination(poi.id)
+                                onNavigate("08")
+                            }
                         }
                     }
                 }

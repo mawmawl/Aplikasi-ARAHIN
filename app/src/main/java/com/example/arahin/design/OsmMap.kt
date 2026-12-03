@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -148,24 +149,32 @@ fun OsmMap(
         val bounds = MapMath.tiles(view.lat, view.lng, view.zoom, w, h, tilePx)
         val tiles = 1 shl bounds.zBase
 
-        for (ty in bounds.firstRow until bounds.lastRow) {
+        // Baris/kolom yang perlu digambar dihitung dari tepi pandangan yang sebenarnya
+        // (originY .. originY + h) ditambah satu ubin cadangan di tiap sisi. Rentang dari
+        // MapMath.tiles (ceil(tinggi / ubin)) menyisakan bagian bawah kotak tanpa ubin pada kotak
+        // peta yang pendek: kartu Jelajah 104 dp hanya terisi ubin di bagian atas, sisanya warna
+        // latar, dan penanda lokasi menggantung tepat di perbatasan itu.
+        val barisAwal = floor(bounds.originY / bounds.drawTile).toInt() - 1
+        val barisAkhir = ceil((bounds.originY + h) / bounds.drawTile).toInt() + 1
+        val kolomAwal = floor(bounds.originX / bounds.drawTile).toInt() - 1
+        val kolomAkhir = ceil((bounds.originX + w) / bounds.drawTile).toInt() + 1
+
+        for (ty in barisAwal..barisAkhir) {
             if (ty < 0 || ty >= tiles) continue
-            for (tx in bounds.firstCol until bounds.lastCol) {
+            for (tx in kolomAwal..kolomAkhir) {
                 val wrappedX = ((tx % tiles) + tiles) % tiles
                 Box(
                     Modifier
+                        // requiredSize, bukan size: `size` mengikuti batas induk dan bisa menyusut,
+                        // dan ubin yang menyusut membuat peta tidak menutup kotaknya.
                         .offset {
                             IntOffset(
                                 (tx * bounds.drawTile - bounds.originX).toInt(),
                                 (ty * bounds.drawTile - bounds.originY).toInt(),
                             )
                         }
-                        // One conversion, px -> dp. `Float.toDp()` already divides by the density, so the
-                        // old `(drawTile / density).toDp()` divided twice: a 672 px tile was laid out at
-                        // 256 px and the map showed as separate squares with 416 px of background
-                        // between them.
-                        .size(MapMath.tileDp(bounds.drawTile, density.density).dp),
-                        ) {
+                        .requiredSize(MapMath.tileDp(bounds.drawTile, density.density).dp),
+                ) {
                     // OSM's tile policy blocks clients without an identifying User-Agent.
                     val request = remember(bounds.zBase, wrappedX, ty) {
                         ImageRequest.Builder(context)
