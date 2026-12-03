@@ -273,6 +273,34 @@ def main():
         check("kembali dari Favorit (dibuka dari Profil) mengembalikan ke Profil", False,
               f"layar Profil tidak terbuka: {str(profil[:3])}")
 
+    # ---------------------------------------- 8. lonceng membuka pemberitahuan, bukan peta offline
+    launch("04", wait=12)
+    if not any("mau ke mana" in t.lower() for t in ui_texts()):
+        ui_click("^Beranda$", 3.0)
+    lonceng = ui_click("^Notifikasi$", 2.0)
+    isi = ui_until(lambda t: any(s.strip() == "Pemberitahuan" for s in t), 10)
+    check(
+        "lonceng di Beranda membuka pemberitahuan",
+        lonceng and any(s.strip() == "Pemberitahuan" for s in isi),
+        str(isi[:3]),
+    )
+    check(
+        "lonceng tidak lagi membuka peta offline",
+        not any("Siap offline" in s or "Unduh peta" in s for s in isi),
+        str(isi[:3]),
+    )
+    ui_click("^Tutup$", 2.0)
+
+    # ---------------------------------------- 9. baris Pengaturan di profil bisa diketuk
+    ui_click("^Profil$", 3.0)
+    baris = ui_click("^Preferensi navigasi$", 2.0)
+    peng = ui_until(lambda t: any("Mode perjalanan" in s for s in t), 10)
+    check(
+        "baris Pengaturan di profil membuka layar Pengaturan",
+        baris and any("Mode perjalanan" in s for s in peng),
+        str(peng[:3]),
+    )
+
     passed = sum(1 for c in checks if c)
     print(f"\n{passed}/{len(checks)} checks passed")
     return 0 if passed == len(checks) else 1

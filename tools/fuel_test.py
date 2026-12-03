@@ -315,8 +315,20 @@ def push_db(local):
     sh(["shell", "rm", "-f", "/data/local/tmp/arahin_pushed.db"])
 
 
+def kosongkan_pilihan():
+    """Hapus pilihan tujuan yang tersimpan dari uji sebelumnya.
+
+    Pilihan BBM disimpan di SharedPreferences ("fuelPicksChosen"), bukan di basis data, jadi
+    memulihkan basis data tidak mengosongkannya. Tanpa langkah ini uji hanya lulus kalau dijalankan
+    setelah data aplikasi dibersihkan: pilihan sisa membuat hitungan "3 -> 4" jadi "4 -> 4".
+    """
+    sh(["shell", "run-as", "com.example.arahin", "rm", "-f", "shared_prefs/arahin_state.xml"])
+    sh(["shell", "am", "force-stop", "com.example.arahin"])
+
+
 def main():
     ensure_installed()
+    kosongkan_pilihan()
     tmp = tempfile.mkdtemp(prefix="fueltest-")
 
     # ------------------------------------- 1. put a schema-v1 database back, as an older install would

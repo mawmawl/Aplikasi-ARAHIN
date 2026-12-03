@@ -121,6 +121,9 @@ fun Favorites14(onNavigate: (String) -> Unit) {
 fun Profile15(onNavigate: (String) -> Unit) {
     val p = LocalPalette.current
     val state = com.example.arahin.data.LocalArahinState.current
+    // Dialog penjelas untuk baris pengaturan yang tidak punya layar sendiri.
+    var sisipan by remember { mutableStateOf<String?>(null) }
+    val mintaIzinLokasi = rememberLocationGate(state)
     ScreenScaffold(
         backdrop = { GradientBackdrop() },
         dock = "Profile",
@@ -179,22 +182,33 @@ fun Profile15(onNavigate: (String) -> Unit) {
                 }
             }
             SectionLabel("PENGATURAN", 20.dp)
+            // Setiap baris di sini membuka sesuatu atau mengubah sesuatu: ketukan pada baris yang
+            // hanya menampilkan teks adalah tombol mati, dan baris seperti itu dikeluhkan.
+            val barisPengaturan = listOf(
+                BarisPengaturan(
+                    "Pemberitahuan",
+                    if (state.notifications) "Aktif" else "Nonaktif",
+                ) { state.notifications = !state.notifications },
+                BarisPengaturan(
+                    "Lokasi",
+                    if (state.locationPermission) "Aktif" else "Nonaktif",
+                ) { if (state.locationPermission) sisipan = "lokasi" else mintaIzinLokasi() },
+                BarisPengaturan("Preferensi navigasi", "") { onNavigate("17") },
+                BarisPengaturan("Peta offline", "") { onNavigate("13") },
+                BarisPengaturan("Bahasa", "Indonesia") { sisipan = "bahasa" },
+            )
             Glass(Modifier.fillMaxWidth().height(180.dp), shape = RoundedCornerShape(20.dp)) {
                 Column(Modifier.fillMaxSize()) {
-                    listOf(
-                        Pair("Pemberitahuan", "Nonaktif"),
-                        Pair("Lokasi", ""),
-                        Pair("Preferensi navigasi", ""),
-                        Pair("Peta offline", ""),
-                        Pair("Bahasa", "Indonesia"),
-                    ).forEachIndexed { i, (label, meta) ->
+                    barisPengaturan.forEachIndexed { i, baris ->
                         if (i > 0) DividerLine(p.divider, Modifier.padding(horizontal = 16.dp))
                         Row(
-                            Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(36.dp),
+                            Modifier.fillMaxWidth()
+                                .clickable { baris.aksi() }
+                                .padding(horizontal = 16.dp).height(36.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Text(label, tabular(14), p.ink1, Modifier.weight(1f))
-                            if (meta.isNotEmpty()) Text(meta, tabular(12), p.ink2)
+                            Text(baris.label, tabular(14), p.ink1, Modifier.weight(1f))
+                            if (baris.meta.isNotEmpty()) Text(baris.meta, tabular(12), p.ink2)
                             HSpace(6.dp)
                             VIcon("chevronRight", 15.dp, p.ink2, 1.65f)
                         }
@@ -212,15 +226,47 @@ fun Profile15(onNavigate: (String) -> Unit) {
                     onNavigate("03")
                 }
             }
-            Card(Modifier.fillMaxWidth().padding(top = 16.dp).height(68.dp)) {
+            Card(
+                Modifier.fillMaxWidth().padding(top = 16.dp).height(68.dp)
+                    .clickable { sisipan = "tentang" },
+            ) {
                 Column(Modifier.fillMaxSize().padding(16.dp)) {
                     Text("Tentang Arahin", tabular(14, FontWeight.SemiBold))
                     Text("Navigasi & mobilitas Purwokerto", tabular(12), p.ink2)
                 }
             }
         }
+
+        when (sisipan) {
+            "lokasi" -> InfoDialog(
+                "Lokasi",
+                "Posisi dibaca dari GPS perangkat selama izin lokasi aktif. Jarak, rute, dan titik biru " +
+                    "di peta memakai posisi ini; tanpa izin, jarak dihitung dari pusat Purwokerto.",
+                onDismiss = { sisipan = null },
+            )
+            "bahasa" -> InfoDialog(
+                "Bahasa",
+                "Aplikasi ini berbahasa Indonesia. Pilihan bahasa lain belum tersedia, jadi tidak ada " +
+                    "tombol yang bisa dipilih di sini.",
+                onDismiss = { sisipan = null },
+            )
+            "tentang" -> InfoDialog(
+                "ARAHIN 1.1",
+                "Navigasi & mobilitas Purwokerto–Banyumas.\n\n" +
+                    "Peta dan rute memakai OpenStreetMap. Prediksi bensin memakai konsumsi terukur " +
+                    "setelah satu catatan isi bensin.",
+                onDismiss = { sisipan = null },
+            )
+        }
     }
 }
+
+/** Satu baris di kartu PENGATURAN profil: label, nilai di kanan, dan aksi ketukannya. */
+private class BarisPengaturan(
+    val label: String,
+    val meta: String,
+    val aksi: () -> Unit,
+)
 
 private data class Quad(val icon: String, val label: String, val meta: String, val target: String)
 

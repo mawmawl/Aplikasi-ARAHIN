@@ -79,6 +79,9 @@ fun Home04(onNavigate: (String) -> Unit) {
     val p = LocalPalette.current
     val state = LocalArahinState.current
     var menuTerbuka by remember { mutableStateOf(false) }
+    // Lonceng membuka pemberitahuan, bukan peta offline. Isinya diambil dari keadaan aplikasi
+    // sendiri: peta offline, izin lokasi, dan catatan isi bensin — tidak ada pesan karangan.
+    var loncengTerbuka by remember { mutableStateOf(false) }
     ScreenScaffold(
         backdrop = { com.example.arahin.design.GradientBackdrop() },
         dock = "Home",
@@ -95,11 +98,13 @@ fun Home04(onNavigate: (String) -> Unit) {
                 Grow()
                 HSpace(10.dp)
                 Box {
-                    CircleGlassButton("bell", 40.dp, 18.dp) { onNavigate("13") }
-                    Box(
-                        Modifier.align(Alignment.TopEnd).padding(top = 10.dp, end = 10.dp)
-                            .size(6.dp).clip(RoundedCornerShape(3.dp)).background(p.terra),
-                    )
+                    CircleGlassButton("bell", 40.dp, 18.dp) { loncengTerbuka = true }
+                    if (state.notifications) {
+                        Box(
+                            Modifier.align(Alignment.TopEnd).padding(top = 10.dp, end = 10.dp)
+                                .size(6.dp).clip(RoundedCornerShape(3.dp)).background(p.terra),
+                        )
+                    }
                 }
                 HSpace(10.dp)
                 Box(
@@ -433,6 +438,32 @@ fun Home04(onNavigate: (String) -> Unit) {
             }
         }
 
+            if (loncengTerbuka) {
+                val isi = buildList {
+                    add(
+                        if (state.offlineDownloaded) "Peta Purwokerto & Banyumas sudah tersimpan untuk offline."
+                        else "Peta offline belum diunduh. Buka Peta lalu unduh supaya tetap terbaca tanpa sinyal.",
+                    )
+                    add(
+                        if (state.locationPermission) "Lokasi aktif: jarak dan rute dihitung dari posisimu."
+                        else "Izin lokasi belum aktif, jadi jarak masih dihitung dari pusat Purwokerto.",
+                    )
+                    add(
+                        if (state.fuelLogCount > 0) "Ada ${state.fuelLogCount} catatan isi bensin yang dipakai untuk prediksi."
+                        else "Belum ada catatan isi bensin; prediksi memakai perkiraan pabrik.",
+                    )
+                    if (!state.notifications) add("Pemberitahuan sedang dimatikan di Pengaturan profil.")
+                }.joinToString("\n\n")
+                com.example.arahin.design.InfoDialog(
+                    "Pemberitahuan",
+                    isi,
+                    onDismiss = { loncengTerbuka = false },
+                    actionLabel = if (state.notifications) null else "Aktifkan pemberitahuan",
+                    onAction = if (state.notifications) null else {
+                        { state.notifications = true; loncengTerbuka = false }
+                    },
+                )
+            }
             if (menuTerbuka) {
                 com.example.arahin.design.MenuSheet(
                     rows = listOf(
