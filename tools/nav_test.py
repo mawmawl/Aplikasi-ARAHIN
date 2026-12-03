@@ -181,6 +181,7 @@ def skip_onboarding():
 
 
 def main():
+    global dilewati
     ensure_installed()
     skip_onboarding()
     launch("09", wait=20)
