@@ -369,10 +369,23 @@ fun Fuel19(onNavigate: (String) -> Unit) {
                 // ------------------------------------------------------------- destination picker
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.fillMaxWidth().padding(14.dp)) {
-                        Text(
-                            "${picks.size} dari ${Fuel.MAX_DESTINATIONS} tempat dipilih",
-                            tabular(11, FontWeight.SemiBold), p.ink2,
-                        )
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                "${picks.size} dari ${Fuel.MAX_DESTINATIONS} tempat dipilih",
+                                tabular(11, FontWeight.SemiBold), p.ink2, Modifier.weight(1f),
+                            )
+                            // Mengganti semua tujuan sekaligus: tanpa ini, kalau daftar sudah penuh
+                            // pengguna harus melepas satu per satu sebelum bisa memilih yang baru.
+                            if (picks.isNotEmpty()) {
+                                Text(
+                                    "Kosongkan", tabular(11, FontWeight.SemiBold), p.metric,
+                                    Modifier.clickable {
+                                        state.clearFuelPicks()
+                                        fuelQuery = ""
+                                    },
+                                )
+                            }
+                        }
                         VSpace(8.dp)
                         Box(
                             Modifier.fillMaxWidth().height(46.dp).clip(RoundedCornerShape(14.dp))

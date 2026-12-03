@@ -331,8 +331,11 @@ class ArahinState {
             .putString("homeLabel", homeLabel)
             .putString("officeLabel", officeLabel)
             .putInt("fuelBars", fuelBars)
-            // comma-joined: the order of the picks is meaningful, a StringSet would lose it
-            .putString("fuelPicks", fuelPicks.joinToString(","))
+            // comma-joined: the order of the picks is meaningful, a StringSet would lose it.
+            // Kunci baru ("fuelPicksChosen") sengaja berbeda dari kunci lama: nilai lama bisa berisi
+            // tiga tempat contoh yang dulu terisi otomatis, dan kalau ikut dipulihkan pengguna melihat
+            // layar penuh dengan Rita/Arasta/Gacoan lalu hanya bisa menambah satu tempat (batas 4).
+            .putString("fuelPicksChosen", fuelPicks.joinToString(","))
             .putStringSet("recents", recents.toSet())
             .putStringSet("favorites", favorites.toSet())
             .putStringSet("facilities", facilities.toSet())
@@ -371,7 +374,7 @@ class ArahinState {
         homeLabel = prefs.getString("homeLabel", homeLabel) ?: homeLabel
         officeLabel = prefs.getString("officeLabel", officeLabel) ?: officeLabel
         fuelBars = prefs.getInt("fuelBars", fuelBars)
-        prefs.getString("fuelPicks", null)?.split(",")?.filter { it.isNotBlank() }?.let { saved ->
+        prefs.getString("fuelPicksChosen", null)?.split(",")?.filter { it.isNotBlank() }?.let { saved ->
             if (saved.isNotEmpty()) {
                 fuelPicks.clear()
                 fuelPicks.addAll(saved.take(Fuel.MAX_DESTINATIONS))
