@@ -92,14 +92,20 @@ class ArahinState {
      * The destinations the fuel screen compares, in the order the user picked them (the order matters:
      * the three-stop route follows it). Starts as the teacher's case study and survives a relaunch.
      */
-    val fuelPicks = mutableStateListOf<String>().also { it.addAll(FuelCase.CASE_IDS) }
+    /**
+     * Tujuan yang dibandingkan di layar Prediksi BBM. Dimulai kosong: setiap tujuan diisi pengguna
+     * sendiri lewat pencarian, jadi tidak ada nama contoh yang muncul tanpa diminta.
+     */
+    val fuelPicks = mutableStateListOf<String>()
 
-    /** @return true when [id] is now picked. The list never grows past [Fuel.MAX_DESTINATIONS]. */
+    /**
+     * @return true when [id] is now picked. The list never grows past [Fuel.MAX_DESTINATIONS].
+     *
+     * Melepas tujuan terakhir diizinkan: daftar memang mulai kosong, dan layar sudah punya keadaan
+     * kosong yang menyuruh pengguna memilih — jadi tidak ada jalan buntu.
+     */
     fun toggleFuelPick(id: String): Boolean {
         if (fuelPicks.contains(id)) {
-            // Minimal satu tujuan: menghapus yang terakhir akan mematikan seluruh perbandingan,
-            // dan layar jadi kosong sampai pengguna memilih ulang.
-            if (fuelPicks.size <= 1) return true
             fuelPicks.remove(id)
             return false
         }
@@ -108,9 +114,9 @@ class ArahinState {
         return true
     }
 
-    fun resetFuelPicks() {
+    /** Lepas semua tujuan sekaligus. */
+    fun clearFuelPicks() {
         fuelPicks.clear()
-        fuelPicks.addAll(FuelCase.CASE_IDS)
     }
 
     /** The picked places, resolved and in order; unknown ids are dropped rather than crashing. */

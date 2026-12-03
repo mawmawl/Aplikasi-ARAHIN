@@ -13,7 +13,10 @@ import subprocess
 import sys
 import time
 
-ADB = os.path.expanduser("~/Library/Android/sdk/platform-tools/adb")
+DEVICE = os.environ.get("ARAHIN_DEVICE", "emulator-5554")
+# adb selalu diberi -s: kalau HP fisik ikut tersambung, tanpa -s adb menolak dengan
+# "more than one device/emulator" dan semua langkah skrip ini gagal.
+ADB = [os.path.expanduser("~/Library/Android/sdk/platform-tools/adb"), "-s", DEVICE]
 PKG = "com.example.arahin"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "build", "shots")
@@ -31,7 +34,7 @@ def wait_for_frames(timeout=12.0, minimum=1):
     """Wait until the app process has actually drawn frames (splash screen has no gfxinfo frames)."""
     deadline = time.time() + timeout
     while time.time() < deadline:
-        out = sh([ADB, "shell", "dumpsys", "gfxinfo", PKG]).stdout
+        out = sh(ADB + ["shell", "dumpsys", "gfxinfo", PKG]).stdout
         for line in out.splitlines():
             if "Total frames rendered:" in line:
                 try:
@@ -73,9 +76,9 @@ def anr_on_screen(path):
 
 def dismiss_anr():
     """Tap the ANR dialog's "Wait" so the app keeps running (Close app would kill it)."""
-    sh([ADB, "shell", "input", "keyevent", "KEYCODE_BACK"])
+    sh(ADB + ["shell", "input", "keyevent", "KEYCODE_BACK"])
     time.sleep(1.0)
-    sh([ADB, "shell", "input", "tap", "320", "1330"])   # "Wait" button of the system dialog
+    sh(ADB + ["shell", "input", "tap", "320", "1330"])   # "Wait" button of the system dialog
     time.sleep(1.5)
 
 
@@ -92,7 +95,7 @@ def wait_for_content(screen, png, timeout=20.0):
     deadline = time.time() + timeout
     while time.time() < deadline:
         with open(png, "wb") as f:
-            subprocess.run([ADB, "exec-out", "screencap", "-p"], stdout=f)
+            subprocess.run(ADB + ["exec-out", "screencap", "-p"], stdout=f)
         if anr_on_screen(png):
             # SystemUI stalls when the script cycles 23 screens quickly. Dismiss its dialog and retry
             # rather than losing the screen (and rather than reporting the app as broken).
@@ -114,14 +117,14 @@ anr_seen = []
 def capture(screen, theme):
     d = os.path.join(OUT, theme)
     os.makedirs(d, exist_ok=True)
-    sh([ADB, "shell", "am", "force-stop", PKG])
-    sh([ADB, "shell", "am", "start", "-n", "%s/.MainActivity" % PKG,
+    sh(ADB + ["shell", "am", "force-stop", PKG])
+    sh(ADB + ["shell", "am", "start", "-n", "%s/.MainActivity" % PKG,
         "--es", "screen", screen, "--es", "theme", theme])
     ok = wait_for_frames()
     png = os.path.join(d, screen + ".png")
     drawn = wait_for_content(screen, png)
     with open(png, "wb") as f:
-        subprocess.run([ADB, "exec-out", "screencap", "-p"], stdout=f)
+        subprocess.run(ADB + ["exec-out", "screencap", "-p"], stdout=f)
     size = os.path.getsize(png) if os.path.exists(png) else 0
     print("%-5s %-9s %7d bytes  drawn=%s content=%s" % (screen, theme, size, ok, drawn))
     if anr_on_screen(png):

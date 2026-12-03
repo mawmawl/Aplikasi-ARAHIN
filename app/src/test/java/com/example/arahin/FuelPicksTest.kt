@@ -14,16 +14,16 @@ import org.junit.Test
 
 /**
  * The fuel screen lets the user choose which places to compare, so the choosing itself needs tests:
- * the default has to stay the teacher's case, the cap has to hold, and the order has to survive —
- * the chain route is measured in that order.
+ * the list starts empty (every destination is typed in by the user), the cap has to hold, and the
+ * order has to survive — the chain route is measured in that order.
  */
 class FuelPicksTest {
 
     @Test
-    fun `the comparison starts as the teacher's case study`() {
+    fun `the comparison starts empty, so nothing is compared that the user did not choose`() {
         val state = ArahinState()
-        assertEquals(FuelCase.CASE_IDS, state.fuelPicks.toList())
-        assertEquals(listOf("Rita Supermall", "Arasta Cafe", "Mie Gacoan"), state.fuelDestinations().map { it.shortName })
+        assertTrue("tidak ada tujuan bawaan", state.fuelPicks.isEmpty())
+        assertTrue(state.fuelDestinations().isEmpty())
     }
 
     @Test
@@ -38,6 +38,7 @@ class FuelPicksTest {
     @Test
     fun `the list never grows past the cap`() {
         val state = ArahinState()
+        listOf("rita-supermall", "arasta", "gacoan").forEach { state.toggleFuelPick(it) }
         assertEquals(3, state.fuelPicks.size)
         assertTrue(state.toggleFuelPick("baturraden"))
         assertEquals(Fuel.MAX_DESTINATIONS, state.fuelPicks.size)
@@ -48,7 +49,7 @@ class FuelPicksTest {
     @Test
     fun `the pick order is kept, because the chain route follows it`() {
         val state = ArahinState()
-        state.resetFuelPicks()
+        listOf("rita-supermall", "arasta", "gacoan").forEach { state.toggleFuelPick(it) }
         state.toggleFuelPick("baturraden")
         assertEquals(listOf("rita-supermall", "arasta", "gacoan", "baturraden"), state.fuelPicks.toList())
         assertEquals(
@@ -58,20 +59,20 @@ class FuelPicksTest {
     }
 
     @Test
-    fun `the teacher's case can always be restored`() {
+    fun `clearing removes every destination`() {
         val state = ArahinState()
-        state.toggleFuelPick("rita-supermall")
-        state.toggleFuelPick("baturraden")
-        state.resetFuelPicks()
-        assertEquals(FuelCase.CASE_IDS, state.fuelPicks.toList())
+        listOf("rita-supermall", "baturraden").forEach { state.toggleFuelPick(it) }
+        state.clearFuelPicks()
+        assertTrue(state.fuelPicks.isEmpty())
     }
 
     @Test
     fun `an unknown id is dropped instead of breaking the screen`() {
         val state = ArahinState()
+        state.toggleFuelPick("rita-supermall")
         state.toggleFuelPick("tempat-yang-tidak-ada")
         val destinations = state.fuelDestinations()
-        assertEquals(3, destinations.size)
+        assertEquals(1, destinations.size)
         assertTrue(destinations.none { it.id == "tempat-yang-tidak-ada" })
     }
 
@@ -97,18 +98,16 @@ class FuelPicksTest {
     }
 
     @Test
-    fun `the last destination cannot be removed, so the fuel screen never sits empty`() {
-        // Regresi: menghapus tujuan terakhir membuat seluruh perbandingan hilang dan layar hanya
-        // menampilkan keadaan kosong sampai pengguna memilih tempat lagi.
+    fun `removing the last destination leaves an empty list, which the screen guides`() {
+        // Daftar mulai kosong dan tujuan diisi pengguna, jadi melepas yang terakhir harus berhasil;
+        // layar menampilkan keadaan kosong dengan tombol "Pilih tujuan", bukan jalan buntu.
         val state = ArahinState()
-        while (state.fuelPicks.size > 1) {
-            state.toggleFuelPick(state.fuelPicks.last())
-        }
-        assertEquals(1, state.fuelPicks.size)
-        val only = state.fuelPicks.first()
-        state.toggleFuelPick(only)
-        assertEquals("tujuan terakhir harus tetap ada", listOf(only), state.fuelPicks.toList())
-        assertTrue(state.fuelDestinations().isNotEmpty())
+        listOf("rita-supermall", "arasta").forEach { state.toggleFuelPick(it) }
+        state.toggleFuelPick("rita-supermall")
+        assertEquals(listOf("arasta"), state.fuelPicks.toList())
+        state.toggleFuelPick("arasta")
+        assertTrue("tujuan terakhir boleh dilepas", state.fuelPicks.isEmpty())
+        assertTrue(state.fuelDestinations().isEmpty())
     }
 
     @Test

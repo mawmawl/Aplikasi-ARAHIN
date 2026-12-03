@@ -183,9 +183,9 @@ fun Fuel19(onNavigate: (String) -> Unit) {
                     Text(
                         when {
                             picking -> "Pilih tempat untuk dibandingkan"
-                            // The subtitle has to follow the actual picks, or it claims the case study
-                            // while the screen shows something else.
-                            picks == FuelCase.CASE_IDS -> "Kasus: Rita Supermall · Arasta Cafe · Mie Gacoan"
+                            // Subjudul selalu mengikuti pilihan pengguna; tidak ada nama bawaan.
+                            picks.isEmpty() -> "Belum ada tujuan — ketik tempat yang mau dibandingkan"
+                            picks.size == 1 -> "1 tempat dipilih · ketik lagi untuk menambah"
                             else -> "${picks.size} tempat dipilih · bandingkan dengan sisa bensin"
                         },
                         tabular(11), p.ink2,
@@ -329,32 +329,34 @@ fun Fuel19(onNavigate: (String) -> Unit) {
                             }
                         }
                         VSpace(8.dp)
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            SecondaryButton(
-                                "Simpan", Modifier.height(40.dp), height = 40.dp, fontSize = 13,
-                                icon = "check",
-                            ) {
-                                val litres = litresText.replace(',', '.').toDoubleOrNull()
-                                val km = kmText.replace(',', '.').toDoubleOrNull()
-                                if (litres == null || km == null) {
-                                    logError = "Isi kedua kolom dengan angka"
-                                } else {
-                                    scope.launch {
-                                        logError = state.recordFuelLog(litres, km)
-                                        if (logError == null) {
-                                            litresText = ""
-                                            kmText = ""
-                                        }
+                        // Tombol dan keterangan tidak lagi satu baris: tombolnya selebar kartu, jadi
+                        // keterangan di sebelahnya hanya kebagian lebar nol dan pecah satu huruf per baris.
+                        SecondaryButton(
+                            "Simpan", Modifier.fillMaxWidth().height(40.dp), height = 40.dp, fontSize = 13,
+                            icon = "check",
+                        ) {
+                            val litres = litresText.replace(',', '.').toDoubleOrNull()
+                            val km = kmText.replace(',', '.').toDoubleOrNull()
+                            if (litres == null || km == null) {
+                                logError = "Isi kedua kolom dengan angka"
+                            } else {
+                                scope.launch {
+                                    logError = state.recordFuelLog(litres, km)
+                                    if (logError == null) {
+                                        litresText = ""
+                                        kmText = ""
                                     }
                                 }
                             }
-                            HSpace(10.dp)
-                            Text(
-                                if (state.fuelLogCount == 0) "belum ada catatan"
-                                else "${state.fuelLogCount} catatan · ${state.consumptionLabel}",
-                                tabular(10), p.ink2, Modifier.weight(1f),
-                            )
                         }
+                        Text(
+                            if (state.fuelLogCount == 0) {
+                                "Belum ada catatan tersimpan."
+                            } else {
+                                "${state.fuelLogCount} catatan tersimpan · konsumsi ${state.consumptionLabel}"
+                            },
+                            tabular(10), p.ink2, Modifier.padding(top = 6.dp),
+                        )
                         logError?.let { message ->
                             Text(message, tabular(10), p.terra, Modifier.padding(top = 6.dp))
                         }
@@ -384,7 +386,7 @@ fun Fuel19(onNavigate: (String) -> Unit) {
                                     onValueChange = { fuelQuery = it },
                                     modifier = Modifier.weight(1f),
                                     fontSize = 13,
-                                    placeholder = "Cari tempat di katalog",
+                                    placeholder = "Ketik nama tempat",
                                 )
                             }
                         }
@@ -392,15 +394,12 @@ fun Fuel19(onNavigate: (String) -> Unit) {
                             if (picks.size >= Fuel.MAX_DESTINATIONS) {
                                 "Sudah penuh — ketuk tempat yang menyala untuk melepasnya."
                             } else {
-                                "Ketuk tempat untuk memilih. Urutan pilihan menentukan rute rangkaian."
+                                "Ketik nama tempat, lalu ketuk untuk menambahkannya. Urutan pilihan " +
+                                    "menentukan rute rangkaian."
                             },
                             tabular(10), p.ink2, Modifier.padding(top = 6.dp, bottom = 4.dp),
                         )
-                        SecondaryButton("Pakai kasus guru (Rita · Arasta · Gacoan)", Modifier.fillMaxWidth()) {
-                            state.resetFuelPicks()
-                            fuelQuery = ""
-                        }
-                        VSpace(10.dp)
+                        VSpace(8.dp)
                         // Unfiltered, the catalogue is 36 rows: show the head of it and say so, so the
                         // list stays a chooser instead of a scroll marathon.
                         val results = remember(fuelQuery) {
@@ -413,7 +412,11 @@ fun Fuel19(onNavigate: (String) -> Unit) {
                         }
                         val shown = if (fuelQuery.isBlank()) results.take(PICKER_HEAD) else results
                         if (results.isEmpty()) {
-                            Text("Tidak ada tempat yang cocok.", tabular(11), p.terra)
+                            Text(
+                                "Tidak ada tempat bernama itu di data offline (${FuelCase.selectable.size} " +
+                                    "tempat). Coba kata lain, atau pilih dari daftar.",
+                                tabular(11), p.terra,
+                            )
                         } else if (shown.size < results.size) {
                             Text(
                                 "${shown.size} dari ${results.size} tempat · ketik untuk mencari yang lain.",
@@ -475,19 +478,15 @@ fun Fuel19(onNavigate: (String) -> Unit) {
                         Column(Modifier.fillMaxWidth().padding(14.dp)) {
                             Text("Belum ada tujuan dipilih", tabular(13, FontWeight.SemiBold), p.ink1)
                             Text(
-                                "Isi otomatis dengan tiga tempat bawaan, atau pilih sendiri tempat yang mau dibandingkan.",
+                                "Tujuan diisi sendiri: ketik nama tempat yang mau dibandingkan, lalu " +
+                                    "ketuk hasilnya. Bisa sampai ${Fuel.MAX_DESTINATIONS} tempat sekaligus.",
                                 tabular(11), p.ink2, Modifier.padding(top = 4.dp),
                             )
                             PrimaryButton(
-                                "Isi tujuan bawaan",
+                                "Pilih tujuan",
                                 Modifier.fillMaxWidth().padding(top = 10.dp),
                                 height = 42.dp,
-                                icon = "check",
-                            ) { state.resetFuelPicks() }
-                            SecondaryButton(
-                                "Pilih tujuan sendiri",
-                                Modifier.fillMaxWidth().padding(top = 8.dp),
-                                height = 42.dp,
+                                icon = "search",
                             ) { picking = true }
                         }
                     }

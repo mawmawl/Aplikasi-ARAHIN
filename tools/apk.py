@@ -8,14 +8,17 @@ Every device script calls this first; it is a no-op (one cheap query) when the a
 import os
 import subprocess
 
-ADB = os.path.expanduser("~/Library/Android/sdk/platform-tools/adb")
+DEVICE = os.environ.get("ARAHIN_DEVICE", "emulator-5554")
+# adb selalu diberi -s: kalau HP fisik ikut tersambung, tanpa -s adb menolak dengan
+# "more than one device/emulator" dan semua langkah skrip ini gagal.
+ADB = [os.path.expanduser("~/Library/Android/sdk/platform-tools/adb"), "-s", DEVICE]
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 APK = os.path.join(ROOT, "app", "build", "outputs", "apk", "debug", "app-debug.apk")
 PACKAGE = "com.example.arahin"
 
 
 def installed() -> bool:
-    out = subprocess.run([ADB, "shell", "pm", "list", "packages", PACKAGE],
+    out = subprocess.run(ADB + ["shell", "pm", "list", "packages", PACKAGE],
                          capture_output=True, text=True).stdout
     return f"package:{PACKAGE}" in out
 
@@ -27,7 +30,7 @@ def ensure_installed() -> bool:
     if not os.path.exists(APK):
         raise SystemExit("APK belum dibangun: jalankan ./gradlew :app:assembleDebug dulu (%s)" % APK)
     print("  (aplikasi belum terpasang — memasang %s)" % os.path.relpath(APK, ROOT))
-    r = subprocess.run([ADB, "install", "-r", APK], capture_output=True, text=True)
+    r = subprocess.run(ADB + ["install", "-r", APK], capture_output=True, text=True)
     ok = "Success" in r.stdout
     if not ok:
         print(r.stdout.strip()[-400:])
@@ -43,7 +46,7 @@ def grant_location() -> None:
     """
     for perm in ("android.permission.ACCESS_FINE_LOCATION",
                  "android.permission.ACCESS_COARSE_LOCATION"):
-        subprocess.run([ADB, "shell", "pm", "grant", PACKAGE, perm],
+        subprocess.run(ADB + ["shell", "pm", "grant", PACKAGE, perm],
                        capture_output=True, text=True)
 
 

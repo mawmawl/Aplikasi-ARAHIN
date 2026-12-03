@@ -24,7 +24,10 @@ except ImportError:
     _s.path.insert(0, _o.path.dirname(_o.path.abspath(__file__)))
     from apk import ensure_installed
 
-ADB = os.path.expanduser("~/Library/Android/sdk/platform-tools/adb")
+DEVICE = os.environ.get("ARAHIN_DEVICE", "emulator-5554")
+# adb selalu diberi -s: kalau HP fisik ikut tersambung, tanpa -s adb menolak dengan
+# "more than one device/emulator" dan semua langkah skrip ini gagal.
+ADB = [os.path.expanduser("~/Library/Android/sdk/platform-tools/adb"), "-s", DEVICE]
 APK = "app/build/outputs/apk/debug/app-debug.apk"
 PKG = "com.example.arahin"
 ACTIVITY = f"{PKG}/.MainActivity"
@@ -38,7 +41,7 @@ results = []
 
 
 def sh(args, **kw):
-    return subprocess.run([ADB] + args, capture_output=True, text=True, **kw).stdout
+    return subprocess.run(ADB + args, capture_output=True, text=True, **kw).stdout
 
 
 def launch(screen=None, wait=8.0):
@@ -52,7 +55,7 @@ def launch(screen=None, wait=8.0):
 
 def shot(path="/tmp/dbtest.png"):
     with open(path, "wb") as f:
-        subprocess.run([ADB, "exec-out", "screencap", "-p"], stdout=f)
+        subprocess.run(ADB + ["exec-out", "screencap", "-p"], stdout=f)
     return path
 
 
@@ -137,7 +140,7 @@ def pull_db():
     tmp = tempfile.mkdtemp(prefix="arahin_db_")
     local = os.path.join(tmp, "arahin.db")
     with open(local, "wb") as f:
-        subprocess.run([ADB, "exec-out", "run-as", PKG, "cat", "databases/arahin.db"], stdout=f)
+        subprocess.run(ADB + ["exec-out", "run-as", PKG, "cat", "databases/arahin.db"], stdout=f)
     return local, tmp
 
 

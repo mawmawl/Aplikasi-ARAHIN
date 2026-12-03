@@ -25,7 +25,10 @@ except ImportError:
     _s.path.insert(0, _o.path.dirname(_o.path.abspath(__file__)))
     from apk import ensure_installed
 
-ADB = os.path.expanduser("~/Library/Android/sdk/platform-tools/adb")
+DEVICE = os.environ.get("ARAHIN_DEVICE", "emulator-5554")
+# adb selalu diberi -s: kalau HP fisik ikut tersambung, tanpa -s adb menolak dengan
+# "more than one device/emulator" dan semua langkah skrip ini gagal.
+ADB = [os.path.expanduser("~/Library/Android/sdk/platform-tools/adb"), "-s", DEVICE]
 PKG = "com.example.arahin"
 ACTIVITY = f"{PKG}/.MainActivity"
 OCR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ocr")
@@ -35,7 +38,7 @@ checks = []
 
 
 def sh(args, **kw):
-    return subprocess.run([ADB] + args, capture_output=True, text=True, **kw).stdout
+    return subprocess.run(ADB + args, capture_output=True, text=True, **kw).stdout
 
 
 def launch(screen=None, wait=10.0):
@@ -49,7 +52,7 @@ def launch(screen=None, wait=10.0):
 
 def shot(path="/tmp/fueltest.png"):
     with open(path, "wb") as f:
-        subprocess.run([ADB, "exec-out", "screencap", "-p"], stdout=f)
+        subprocess.run(ADB + ["exec-out", "screencap", "-p"], stdout=f)
     return path
 
 
@@ -102,6 +105,115 @@ def tap_text(found, *candidates):
     return None
 
 
+def type_text(value):
+    """Ketik ke kolom yang sedang fokus. Spasi ditulis lewat %s karena `input text` memakainya."""
+    sh(["shell", "input", "text", value.replace(" ", "%s")])
+    time.sleep(0.8)
+
+
+def di_pemilih(found):
+    """True hanya kalau pemilih benar-benar terbuka: barisnya berbunyi 'N dari M tempat dipilih'.
+
+    Subjudul di halaman perbandingan juga memuat kata "tempat dipilih" ("3 tempat dipilih ·
+    bandingkan dengan sisa bensin"), jadi kecocokan kata saja salah menyimpulkan bahwa pemilih
+    sudah terbuka — dan semua langkah berikutnya mengetuk layar yang salah.
+    """
+    return any(re.search(r"\d+ dari \d+ tempat dipilih", t) for t in found)
+
+
+def picker_open(found=None):
+    """Buka pemilih tujuan (layar 19 bagian atas), apa pun keadaan layarnya sekarang."""
+    here = {}
+    for _ in range(4):
+        here = found or wait_for(["tempat dipilih", "Belum ada tujuan"], timeout=25)
+        if di_pemilih(here):
+            return here
+        if tap_text(here, "Ubah tujuan", "Pilih tujuan"):
+            found = None
+            continue
+        scroll_to_top(times=1)
+        found = None
+    return here
+
+
+def pohon(path="/sdcard/fuel_state.xml"):
+    """Pohon aksesibilitas layar sekarang, sebagai teks XML."""
+    subprocess.run(ADB + ["shell", "uiautomator", "dump", path], capture_output=True, text=True)
+    return subprocess.run(ADB + ["shell", "cat", path], capture_output=True, text=True).stdout
+
+
+def jumlah_dipilih():
+    """Angka pada 'N dari 4 tempat dipilih', atau None kalau baris itu tidak ada.
+
+    Dibaca dari pohon aksesibilitas, bukan OCR: OCR di emulator ini membaca angka 0 sebagai huruf O
+    ("O dari 4 tempat dipilih"), sehingga perubahan jumlah pilihan tidak terdeteksi.
+    """
+    m = re.search(r'text="(\d+) dari \d+ tempat dipilih"', pohon())
+    return int(m.group(1)) if m else None
+
+
+def cari_kolom(ulang=4):
+    """Titik tengah kolom pencarian (EditText) di pemilih tujuan.
+
+    Keterangan "Ketik nama tempat, lalu ketuk…" ada tepat di bawah kolom; lewat OCR mudah tertukar
+    dan yang terketuk malah keterangannya. Jadi kolomnya dicari lewat pohon aksesibilitas.
+    """
+    for _ in range(ulang):
+        m = re.search(r'class="android.widget.EditText"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', pohon())
+        if m:
+            x1, y1, x2, y2 = (int(g) for g in m.groups())
+            return ((x1 + x2) // 2, (y1 + y2) // 2)
+        scroll(400)
+    return None
+
+
+def simpul(pola):
+    """Titik tengah simpul pertama yang teksnya cocok [pola], dari pohon aksesibilitas.
+
+    Kolom pencarian sendiri ikut membawa teks yang baru diketik, jadi simpul EditText dilewati:
+    tanpa itu, pencarian "Baturraden" menemukan kolomnya lebih dulu dan ketukan hanya menfokuskan
+    kolom lagi — baris hasilnya tidak pernah terpilih.
+    """
+    for m in re.finditer(r'<node[^>]*text="([^"]*)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', pohon()):
+        if 'class="android.widget.EditText"' in m.group(0):
+            continue
+        if re.search(pola, m.group(1), re.IGNORECASE):
+            x1, y1, x2, y2 = (int(m.group(i)) for i in (2, 3, 4, 5))
+            return ((x1 + x2) // 2, (y1 + y2) // 2)
+    return None
+
+
+def pilih(query, label, ulang=3):
+    """Isi satu tujuan seperti pengguna: ketik namanya di kolom pemilih, lalu ketuk hasilnya.
+
+    Berhasil kalau jumlah tujuan yang dipilih berubah; kalau tidak, dicoba lagi (OCR bisa salah
+    membaca satu kali, dan kolom bisa belum sempat fokus).
+    """
+    for _ in range(ulang):
+        sebelum = jumlah_dipilih()
+        key = cari_kolom()
+        if key is None:
+            return False
+        tap(*key, wait=0.9)
+        for _ in range(30):                 # kolom mungkin masih berisi kata sebelumnya
+            sh(["shell", "input", "keyevent", "KEYCODE_DEL"])
+        type_text(query)
+        time.sleep(1.8)
+        row = None
+        for _ in range(3):
+            row = simpul(re.escape(label))
+            if row:
+                break
+            scroll(320)
+        if row is None:
+            continue
+        tap(*row, wait=1.8)
+        sesudah = jumlah_dipilih()
+        if sebelum is not None and sesudah is not None and sesudah != sebelum:
+            return True
+    return False
+
+
 def scroll_to_top(times=3):
     """The screen keeps its scroll position between the comparison and the picker, so the picker's
     controls can start off-screen after the earlier checks scrolled down."""
@@ -125,13 +237,15 @@ def check(name, ok, detail=""):
 
 def pull_db(tmp):
     with open(tmp, "wb") as f:
-        subprocess.run([ADB, "exec-out", "run-as", PKG, "cat", "databases/arahin.db"], stdout=f)
+        subprocess.run(ADB + ["exec-out", "run-as", PKG, "cat", "databases/arahin.db"], stdout=f)
     return tmp
 
 
 def sql(db, query):
     return subprocess.run(["sqlite3", db, query], capture_output=True, text=True).stdout.strip()
 
+
+Fuel_CAP = 4          # batas tujuan di layar Prediksi BBM
 
 V1_SCHEMA = """
 CREATE TABLE users (
@@ -169,18 +283,25 @@ CREATE TABLE app_state (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 
 
 def make_v1_copy(live, dst):
-    """A schema-v1 database holding the live rows: exactly what an older install looks like."""
-    script = (
-        f"ATTACH DATABASE '{live}' AS src;\n"
-        + V1_SCHEMA
-        + "INSERT INTO users (id, name, email, password, created_at, home, office) "
-        "SELECT id, name, email, password, created_at, home, office FROM src.users;\n"
-        "INSERT INTO saved_places SELECT * FROM src.saved_places;\n"
-        "INSERT INTO search_history SELECT * FROM src.search_history;\n"
-        "INSERT INTO trips SELECT * FROM src.trips;\n"
-        "INSERT INTO app_state SELECT * FROM src.app_state;\n"
-        "PRAGMA user_version = 1;\n"
-    )
+    """A schema-v1 database holding the live rows: exactly what an older install looks like.
+
+    [live] boleh None: kalau aplikasi baru dipasang ulang, belum ada basis data untuk disalin dan
+    fixture dibuat dari skema saja. Migrasi tetap diuji dari skema v1.
+    """
+    script = ""
+    if live:
+        script += f"ATTACH DATABASE '{live}' AS src;\n"
+    script += V1_SCHEMA
+    if live:
+        script += (
+            "INSERT INTO users (id, name, email, password, created_at, home, office) "
+            "SELECT id, name, email, password, created_at, home, office FROM src.users;\n"
+            "INSERT INTO saved_places SELECT * FROM src.saved_places;\n"
+            "INSERT INTO search_history SELECT * FROM src.search_history;\n"
+            "INSERT INTO trips SELECT * FROM src.trips;\n"
+            "INSERT INTO app_state SELECT * FROM src.app_state;\n"
+        )
+    script += "PRAGMA user_version = 1;\n"
     subprocess.run(["sqlite3", dst], input=script, text=True, check=True)
     return dst
 
@@ -201,7 +322,10 @@ def main():
     # ------------------------------------- 1. put a schema-v1 database back, as an older install would
     live = os.path.join(tmp, "live.db")
     pull_db(live)
-    before = make_v1_copy(live, os.path.join(tmp, "v1.db"))
+    has_live = sql(live, "PRAGMA user_version;").isdigit()
+    if not has_live:
+        print("  (aplikasi belum punya basis data — fixture v1 dibuat dari skema saja)")
+    before = make_v1_copy(live if has_live else None, os.path.join(tmp, "v1.db"))
     version_before = sql(before, "PRAGMA user_version;")
     account_before = sql(before, "SELECT name || '|' || email FROM users ORDER BY id LIMIT 1;")
     saved_before = sql(before, "SELECT COUNT(*) FROM saved_places;")
@@ -218,6 +342,20 @@ def main():
     screen = wait_for(["sekali"], timeout=45)
     check("screen 19 opens", any("Prediksi Bahan Pokar" in t or "Prediksi Bahan Bakar" in t for t in screen),
           str(sorted(screen)[:6]))
+
+    # Aplikasi tidak lagi mengisi tujuan sendiri: tiga tujuan disiapkan dengan cara yang sama seperti
+    # pengguna, yaitu mengetik namanya di pemilih tempat.
+    if not any("Rita Supermall" in t for t in screen):
+        picker_open()
+        for query, label in (("Rita", "Rita Supermall"), ("Arasta", "Arasta Cafe"), ("Gacoan", "Mie Gacoan")):
+            pilih(query, label)
+        tap_text(texts(shot()), "Selesai")
+        screen = wait_for_scrolling(["Rita Supermall"], swipes=4)
+    check(
+        "three destinations typed by the user are listed",
+        all(any(n in t for t in screen) for n in ("Rita Supermall", "Arasta Cafe", "Mie Gacoan")),
+        str([t for t in screen if any(k in t for k in ("Rita", "Arasta", "Gacoan"))][:4]),
+    )
 
     live = os.path.join(tmp, "after.db")
     pull_db(live)
@@ -255,11 +393,6 @@ def main():
     if full:
         tap(full[0], full[1])
         screen = wait_for(["sekali"], timeout=35)
-    check(
-        "all three case destinations are listed",
-        all(any(n in t for t in screen) for n in ("Rita Supermall", "Arasta Cafe", "Mie Gacoan")),
-        str([t for t in screen if any(k in t for k in ("Rita", "Arasta", "Gacoan"))][:4]),
-    )
     check(
         "distances came from the router, not the catalogue",
         any("sekali" in t for t in screen),
@@ -347,53 +480,69 @@ def main():
     else:
         check("the reroute opens screen 08 for that station", False, "button never appeared")
 
-    # ------------------------------------------------ 6. the destinations can be changed
+    # ------------------------------------------------ 6. tujuan diisi manual oleh pengguna
     launch("19")
-    base = wait_for(["sekali"], timeout=45)
+    wait_for(["sekali"], timeout=45)
     scroll_to_top()
-    tap_text(texts(shot()), "Ubah tujuan")
-    picker = wait_for(["tempat dipilih"], timeout=25)
-    check("the destination picker opens", any("tempat dipilih" in t for t in picker),
-          str(sorted(picker)[:5]))
-    # start from the case study whatever the last run left behind, then add one place
-    tap_text(picker, "Pakai kasus guru")
-    picker = wait_for(["3 dari"], timeout=25)
-    check("the picker starts from the teacher's case", any("3 dari" in t for t in picker),
-          str([t for t in picker if "dari" in t][:2]))
-    listed = picker
-    baturraden = None
-    for _ in range(4):
-        baturraden = next((pt for l, pt in listed.items() if "Baturraden" in l), None)
-        if baturraden:
-            break
-        listed = scroll(700)
-    check("the catalogue is offered", baturraden is not None,
-          str([t for t in listed if "Baturraden" in t][:3]))
-    if baturraden:
-        tap(*baturraden)
-    picked = wait_for(["4 dari 4"], timeout=20)
-    check("a fourth place can be added", any("4 dari 4" in t for t in picked),
-          str([t for t in picked if "dari" in t][:2]))
-    tap_text(picked, "Selesai")
-    # The comparison is a long list now: look for the new row while scrolling, not just on one screen.
+    picker = picker_open()
+    check("the destination picker opens", di_pemilih(picker), str([t for t in picker if "dari" in t][:2]))
+    check(
+        "the picker asks the user to type, with no built-in list",
+        any("Ketik" in t for t in picker) and not any("kasus guru" in t.lower() for t in picker),
+        str([t for t in picker if "Ketik" in t or "guru" in t][:3]),
+    )
+    sebelum = jumlah_dipilih()
+    baturraden = pilih("Baturraden", "Baturraden")
+    sesudah = jumlah_dipilih()
+    check(
+        "a typed destination joins the comparison",
+        baturraden and sebelum is not None and sesudah == sebelum + 1,
+        f"{sebelum} → {sesudah} tempat dipilih",
+    )
+    pilih("Sudirman", "Sudirman")          # tempat kelima: harus ditolak
+    penuh = jumlah_dipilih()
+    check("the cap holds at four", penuh == sesudah == Fuel_CAP, f"{sesudah} → {penuh} tempat dipilih")
+    tap_text(texts(shot()), "Selesai")
     comparison = wait_for_scrolling(["Baturraden"], swipes=5)
     check(
         "the new place joins the comparison",
         any("Baturraden" in t for t in comparison),
         str([t for t in comparison if "Baturraden" in t][:3]),
     )
-
+    # melepas satu tujuan: ketuk lagi tempat yang sudah dipilih
+    scroll_to_top()
+    picker_open()
+    sebelum = jumlah_dipilih()
+    pilih("Baturraden", "Baturraden")
+    sesudah = jumlah_dipilih()
+    check(
+        "tapping a chosen place releases it",
+        sebelum is not None and sesudah == sebelum - 1,
+        f"{sebelum} → {sesudah} tempat dipilih",
+    )
+    # lepas semuanya: layar harus memberi keadaan kosong yang jelas, bukan jalan buntu
+    for query, label in (("Rita", "Rita Supermall"), ("Arasta", "Arasta Cafe"), ("Gacoan", "Mie Gacoan")):
+        pilih(query, label)
+    kosong = jumlah_dipilih()
+    check("every destination can be released", kosong == 0, f"tersisa {kosong}")
+    tap_text(texts(shot()), "Selesai")
+    panduan = wait_for_scrolling(["Belum ada tujuan dipilih", "Pilih tujuan"], swipes=5)
+    check(
+        "the empty comparison tells the user to type a destination",
+        any("Belum ada tujuan dipilih" in t for t in panduan) and any("Pilih tujuan" in t for t in panduan),
+        str(sorted(panduan)[:4]),
+    )
+    # isi lagi supaya sisa uji punya data
+    tap_text(panduan, "Pilih tujuan", "Ubah tujuan")
+    wait_for(["tempat dipilih"], timeout=25)
+    for query, label in (("Rita", "Rita Supermall"), ("Baturraden", "Baturraden")):
+        pilih(query, label)
+    tap_text(texts(shot()), "Selesai")
+    wait_for(["sekali"], timeout=35)
     launch("19")
-    wait_for(["sekali"], timeout=45)
     again = wait_for_scrolling(["Baturraden"], swipes=5)
-    check("the pick survives a relaunch", any("Baturraden" in t for t in again),
+    check("the picks survive a relaunch", any("Baturraden" in t for t in again),
           str([t for t in again if "Baturraden" in t][:2]))
-    tap_text(again, "Ubah tujuan")
-    tap_text(wait_for(["tempat dipilih"], timeout=25), "Pakai kasus guru")
-    restored = wait_for(["3 dari 4"], timeout=25)
-    check("the teacher's case can be restored", any("3 dari 4" in t for t in restored),
-          str([t for t in restored if "dari" in t][:2]))
-    tap_text(restored, "Selesai")
 
     # --------------------------------------------- 7. the registration form carries the vehicle
     launch("03")

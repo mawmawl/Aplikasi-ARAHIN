@@ -213,7 +213,12 @@ fun Home04(onNavigate: (String) -> Unit) {
                     Column(Modifier.weight(1f)) {
                         Text("Prediksi bahan bakar", tabular(14, FontWeight.SemiBold), p.ink1)
                         Text(
-                            "Sisa bensin untuk Rita · Arasta · Gacoan",
+                            // Nama tujuan mengikuti pilihan pengguna; tidak ada daftar bawaan.
+                            when (state.fuelPicks.size) {
+                                0 -> "Belum ada tujuan — ketuk untuk memilih"
+                                1 -> "Sisa bensin untuk ${state.fuelDestinations().firstOrNull()?.shortName.orEmpty()}"
+                                else -> "Sisa bensin untuk ${state.fuelPicks.size} tujuan pilihanmu"
+                            },
                             tabular(10), p.ink2, Modifier.padding(top = 2.dp),
                         )
                     }

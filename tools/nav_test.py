@@ -25,7 +25,10 @@ except ImportError:
     _s.path.insert(0, _o.path.dirname(_o.path.abspath(__file__)))
     from apk import ensure_installed
 
-ADB = os.path.expanduser("~/Library/Android/sdk/platform-tools/adb")
+DEVICE = os.environ.get("ARAHIN_DEVICE", "emulator-5554")
+# adb selalu diberi -s: kalau HP fisik ikut tersambung, tanpa -s adb menolak dengan
+# "more than one device/emulator" dan semua langkah skrip ini gagal.
+ADB = [os.path.expanduser("~/Library/Android/sdk/platform-tools/adb"), "-s", DEVICE]
 PKG = "com.example.arahin"
 ACTIVITY = f"{PKG}/.MainActivity"
 OCR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "ocr")
@@ -43,12 +46,12 @@ checks = []
 
 
 def sh(args):
-    return subprocess.run([ADB] + args, capture_output=True, text=True).stdout
+    return subprocess.run(ADB + args, capture_output=True, text=True).stdout
 
 
 def shot(path="/tmp/navtest.png"):
     with open(path, "wb") as f:
-        subprocess.run([ADB, "exec-out", "screencap", "-p"], stdout=f)
+        subprocess.run(ADB + ["exec-out", "screencap", "-p"], stdout=f)
     return path
 
 
