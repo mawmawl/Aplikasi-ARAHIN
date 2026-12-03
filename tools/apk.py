@@ -34,5 +34,19 @@ def ensure_installed() -> bool:
     return ok
 
 
+def grant_location() -> None:
+    """Beri izin lokasi lewat `pm grant`.
+
+    Aplikasi meminta izin lokasi begitu dibuka, jadi skrip yang lebih dulu menjalankan `pm clear`
+    (mis. db_test) akan melihat dialog sistem menutupi layar dan semua langkahnya gagal. Skrip yang
+    menguji hal lain tidak perlu ikut menguji dialog itu — cukup diberi izin lebih dulu.
+    """
+    for perm in ("android.permission.ACCESS_FINE_LOCATION",
+                 "android.permission.ACCESS_COARSE_LOCATION"):
+        subprocess.run([ADB, "shell", "pm", "grant", PACKAGE, perm],
+                       capture_output=True, text=True)
+
+
 if __name__ == "__main__":
     print("terpasang" if ensure_installed() else "gagal memasang")
+    grant_location()

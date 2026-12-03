@@ -157,6 +157,15 @@ def main():
 
     sh(["install", "-r", APK])
     sh(["shell", "pm", "clear", PKG])          # brand-new install state
+    # Izin lokasi diberikan lagi setelah data dibersihkan: tanpa ini dialog izin sistem menutupi
+    # layar dan seluruh langkah berikutnya gagal (aplikasi memang meminta izin saat dibuka).
+    try:
+        from apk import grant_location
+    except ImportError:
+        import sys, os as _os
+        sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))
+        from apk import grant_location
+    grant_location()
     time.sleep(1.0)
 
     # 1. first run shows the intro (the splash settles into step 1 by itself)
