@@ -301,7 +301,7 @@ fun SearchResults06(onNavigate: (String) -> Unit) {
 /** Open a place from a search row: remember it, show it on the map, then show its detail. */
 private fun open(poi: com.example.arahin.data.Poi, state: com.example.arahin.data.ArahinState, onNavigate: (String) -> Unit) {
     state.rememberSearch(poi.id)
-    state.selectedPoi = poi.id
+    state.chooseDestination(poi.id)
     onNavigate("07")
 }
 

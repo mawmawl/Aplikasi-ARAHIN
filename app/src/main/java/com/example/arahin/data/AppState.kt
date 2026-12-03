@@ -67,6 +67,16 @@ class ArahinState {
     // 06 / 12 search: what the user looked at recently, and which place the map shows
     val recents = mutableStateListOf("rotigo", "kalimanah", "bumiayu", "smktelkom")
     var selectedPoi by mutableStateOf<String?>(null)
+        private set
+
+    /**
+     * Memilih tujuan. Sesi navigasi yang menunjuk tempat lain sekaligus diakhiri: tanpa itu, kartu
+     * Beranda terus menampilkan tujuan lama yang sudah ditinggalkan pengguna.
+     */
+    fun chooseDestination(poiId: String?) {
+        selectedPoi = poiId
+        if (navActiveId != null && navActiveId != poiId) stopNavigation()
+    }
     var homeLabel by mutableStateOf("Setel lokasi")
     var officeLabel by mutableStateOf("Setel lokasi")
 

@@ -23,7 +23,7 @@ class RouteResumeTest {
     fun `the destination follows the chosen place, not a fixed name`() {
         val state = ArahinState()
         assertEquals("tujuan bawaan", "baturraden", state.navDestination.id)
-        state.selectedPoi = "society"
+        state.chooseDestination("society")
         assertEquals("society", state.navDestination.id)
         assertEquals("Society Coffee House", state.navDestination.shortName)
     }
@@ -45,6 +45,28 @@ class RouteResumeTest {
         assertFalse(ArahinState.berlaku(note, "society", -7.4241 to 109.2303))
         // 30 m masih dianggap posisi yang sama (jitter GPS).
         assertTrue(ArahinState.berlaku(note, "society", -7.42563 to 109.2303))
+    }
+
+    @Test
+    fun `choosing another place ends the navigation session that pointed elsewhere`() {
+        val state = ArahinState()
+        state.chooseDestination("society")
+        state.startNavigation("society")
+        assertEquals("society", state.navActive?.id)
+        // Pengguna memilih tempat lain: sesi lama tidak boleh terus menempel di kartu Beranda.
+        state.chooseDestination("baturraden")
+        assertEquals(null, state.navActive)
+        assertEquals("baturraden", state.chosenDestination?.id)
+        assertEquals("Lokawisata Baturraden", state.chosenDestination?.shortName)
+    }
+
+    @Test
+    fun `re-choosing the same place keeps the session running`() {
+        val state = ArahinState()
+        state.chooseDestination("society")
+        state.startNavigation("society")
+        state.chooseDestination("society")
+        assertEquals("society", state.navActive?.id)
     }
 
     @Test

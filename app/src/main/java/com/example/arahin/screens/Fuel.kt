@@ -591,7 +591,7 @@ fun Fuel19(onNavigate: (String) -> Unit) {
                                 }
                                 VSpace(10.dp)
                                 PrimaryButton("Rute ke SPBU terdekat", Modifier.fillMaxWidth(), icon = "route") {
-                                    state.selectedPoi = best.first.id
+                                    state.chooseDestination(best.first.id)
                                     onNavigate("08")
                                 }
                             }
@@ -608,7 +608,7 @@ fun Fuel19(onNavigate: (String) -> Unit) {
                                 candidates.forEachIndexed { index, (station, metres) ->
                                     Row(
                                         Modifier.fillMaxWidth()
-                                            .clickable { state.selectedPoi = station.id; onNavigate("08") }
+                                            .clickable { state.chooseDestination(station.id); onNavigate("08") }
                                             .padding(vertical = 5.dp),
                                         verticalAlignment = Alignment.CenterVertically,
                                     ) {

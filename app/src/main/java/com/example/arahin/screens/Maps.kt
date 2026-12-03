@@ -118,7 +118,7 @@ fun Map12(onNavigate: (String) -> Unit) {
                 markers = visibleMarkers,
                 markersVisible = !state.satellite,
                 selectedMarkerId = state.selectedPoi,
-                onMarkerClick = { id -> state.selectedPoi = id },
+                onMarkerClick = { id -> state.chooseDestination(id) },
                 // Titik biru "kamu" mengikuti koordinat, bukan tengah layar: dulu titik ini diletakkan
                 // dengan Alignment.Center sehingga saat peta digeser ia tetap di tengah dan tidak lagi
                 // menunjuk posisi sebenarnya.
@@ -263,7 +263,7 @@ fun Map12(onNavigate: (String) -> Unit) {
                                         }
                                     }
                                     CircleGlassButton("close", 30.dp, 14.dp, sheet = true) {
-                                        state.selectedPoi = null
+                                        state.chooseDestination(null)
                                     }
                                 }
                                 Row(
