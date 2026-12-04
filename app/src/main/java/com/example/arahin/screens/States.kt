@@ -82,7 +82,7 @@ fun EmptyTripPlan18C(onNavigate: (String) -> Unit) = EmptyState(
     icon = "route",
     title = "Belum ada rencana perjalanan",
     body = "Biar Arahin bantu susun perjalanan berikutnya.",
-    cta = "Rencanakan dengan AI",
+    cta = "Buka AI Mobility",
     target = "10",
     onNavigate = onNavigate,
 )

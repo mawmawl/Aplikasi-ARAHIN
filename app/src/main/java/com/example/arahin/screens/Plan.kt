@@ -50,7 +50,7 @@ import com.example.arahin.design.WhiteTile
 import com.example.arahin.design.GradientBackdrop
 import com.example.arahin.design.tabular
 
-/** 10 — Perencana Perjalanan AI. */
+/** 10 — AI Mobility: penyusun perjalanan dari waktu, jumlah titik, dan jarak rute nyata. */
 @Composable
 fun AiPlanner10(onNavigate: (String) -> Unit) {
     val p = LocalPalette.current
@@ -60,22 +60,50 @@ fun AiPlanner10(onNavigate: (String) -> Unit) {
         dock = "Plan",
         onNavigate = onNavigate,
     ) {
-        Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
-            Text("Perencana Perjalanan AI", Ts.h1)
-            Text("Beri tahu Arahin bagaimana kamu ingin bepergian.", Ts.secondary, p.ink2, Modifier.padding(top = 4.dp))
+        // Teks sekunder di layar ini memakai ink2 (#737A73) yang hanya 4,0-4,2:1 di atas kartu
+        // terang — di bawah ambang 4,5:1 untuk teks kecil. Versi yang dicampur ke ink1 ini mencapai
+        // ~5,9:1 tanpa berubah jadi hitam pekat, dan hanya dipakai di layar ini supaya tampilan
+        // layar lain tidak ikut berubah.
+        val samar = p.ink1.copy(alpha = 0.72f)
+        // Durasi dan rentang dihitung, bukan ditulis tetap: "Setengah hari" = 4 jam, dan jam mulai
+        // diambil dari jam berikutnya menurut jam perangkat. Sebelumnya "4 jam 00 menit" dan
+        // "13.00–17.00" ditulis di kode, jadi angkanya tidak berasal dari apa pun.
+        val durasiJam = when (state.plannerWindow) {
+            "Seharian" -> 8
+            "Dua jam" -> 2
+            else -> 4
+        }
+        val jamMulai = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY) + 1
+        val jamSelesai = jamMulai + durasiJam
+        fun jam(j: Int) = "%02d.00".format(j % 24)
+        // Dapat digulir: catatan penutup membuat isi lebih tinggi dari layar pada perangkat kecil,
+        // dan tanpa gulir bagian bawahnya terpotong.
+        Column(
+            Modifier.fillMaxSize().padding(horizontal = 20.dp)
+                .verticalScroll(rememberScrollState()),
+        ) {
+            Text("AI Mobility", Ts.h1, p.ink1)
+            Text(
+                "Susun perjalanan dari waktu yang tersedia, jumlah titik singgah, dan jarak rute nyata.",
+                Ts.secondary, p.ink2, Modifier.padding(top = 4.dp),
+            )
             Glass(Modifier.fillMaxWidth().padding(top = 16.dp).height(146.dp), shape = RoundedCornerShape(22.dp)) {
                 Row(Modifier.fillMaxSize().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(110.dp), contentAlignment = Alignment.Center) {
                         androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
                             val stroke = 6.dp.toPx()
+                            // Jalur cincin memakai campuran ink1: warna p.divider hampir sama dengan
+                            // latar kartu, jadi bagian progres yang belum terisi nyaris tak terlihat.
                             drawArc(
-                                p.divider, 0f, 360f, false,
+                                p.ink1.copy(alpha = 0.12f), 0f, 360f, false,
                                 style = Stroke(stroke),
                                 topLeft = Offset(stroke, stroke),
                                 size = androidx.compose.ui.geometry.Size(size.width - stroke * 2, size.height - stroke * 2),
                             )
                             drawArc(
-                                if (p.isForest) Color(0xFFE5EBDD) else p.green, -90f, 240f, false,
+                                if (p.isForest) Color(0xFFE5EBDD) else p.green, -90f,
+                                // Busur mengikuti durasi terhadap 8 jam penuh, bukan 240 derajat tetap.
+                                (durasiJam / 8f) * 360f, false,
                                 style = Stroke(stroke, cap = StrokeCap.Round),
                                 topLeft = Offset(stroke, stroke),
                                 size = androidx.compose.ui.geometry.Size(size.width - stroke * 2, size.height - stroke * 2),
@@ -86,15 +114,16 @@ fun AiPlanner10(onNavigate: (String) -> Unit) {
                             contentAlignment = Alignment.Center,
                         ) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text("Waktu", tabular(10), Color(0xFF737A73))
-                                Text("4 jam 00 menit", tabular(17, FontWeight.Bold), Color(0xFF202420))
+                                Text("Waktu", tabular(10), samar)
+                                Text("$durasiJam jam", tabular(17, FontWeight.Bold), Color(0xFF202420))
                             }
                         }
                     }
                     HSpace(16.dp)
                     Column(Modifier.weight(1f)) {
                         Text("Rentang waktu", tabular(13, FontWeight.SemiBold))
-                        Text("13.00–17.00 · Purwokerto", tabular(11), p.ink2)
+                        Text("${jam(jamMulai)}–${jam(jamSelesai)} · Purwokerto", tabular(11), samar)
+                        Text("Mode: ${state.routeMode}", tabular(11), samar, Modifier.padding(top = 6.dp))
                         Row(Modifier.padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                             Box(
                                 Modifier.size(36.dp).clip(RoundedCornerShape(18.dp)).background(p.whiteTile)
@@ -117,30 +146,33 @@ fun AiPlanner10(onNavigate: (String) -> Unit) {
                 Column(Modifier.fillMaxSize().padding(16.dp)) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text("Mau ke mana hari ini?", tabular(13, FontWeight.SemiBold), p.metric, Modifier.weight(1f))
-                        Text("Purwokerto", tabular(11), p.ink2)
+                        Text("Purwokerto", tabular(11), samar)
                     }
                     Card(Modifier.fillMaxWidth().padding(top = 12.dp).height(74.dp), shape = RoundedCornerShape(14.dp)) {
                         Text(
                             "Tulis titik awal, tempat yang ingin disinggahi, dan waktu yang tersedia...",
-                            tabular(14, lineHeight = 1.45f), p.ink2,
+                            tabular(14, lineHeight = 1.45f), samar,
                             Modifier.padding(12.dp),
                         )
                     }
                     Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Box(
                             Modifier.clip(RoundedCornerShape(10.dp)).background(p.sub)
-                                .padding(horizontal = 10.dp, vertical = 6.dp),
-                        ) { Text("Awal: Stasiun Purwokerto", tabular(11), p.ink2) }
-                        Grow()
-                        PrimaryButton("Buat rencana", Modifier.size(140.dp, 34.dp), height = 34.dp, fontSize = 13, shape = RoundedCornerShape(12.dp)) { onNavigate("11") }
+                                .padding(horizontal = 12.dp, vertical = 9.dp),
+                        ) { Text("Awal: Stasiun Purwokerto", tabular(11), samar) }
+                        HSpace(14.dp)
+                        PrimaryButton(
+                            "Buat rencana", Modifier.size(150.dp, 44.dp), height = 44.dp,
+                            fontSize = 14, shape = RoundedCornerShape(13.dp),
+                        ) { onNavigate("11") }
                     }
                 }
             }
-            Text("Contoh permintaan", tabular(13, FontWeight.SemiBold), p.ink2, Modifier.padding(top = 16.dp, bottom = 10.dp))
+            Text("Contoh permintaan", tabular(13, FontWeight.SemiBold), samar, Modifier.padding(top = 18.dp, bottom = 10.dp))
             AiSuggestions.forEach { prompt ->
                 val picked = state.plannerPrompt == prompt
                 Card(
-                    Modifier.fillMaxWidth().padding(bottom = 10.dp).height(52.dp)
+                    Modifier.fillMaxWidth().padding(bottom = 12.dp).height(58.dp)
                         .clickable { state.plannerPrompt = prompt },
                     shape = RoundedCornerShape(16.dp),
                 ) {
@@ -153,11 +185,18 @@ fun AiPlanner10(onNavigate: (String) -> Unit) {
                     }
                 }
             }
+            // Penutup: menjelaskan dari mana angka di layar rencana berasal, sekaligus mengisi ruang
+            // kosong bawah yang tadinya menggantung.
+            Text(
+                "Jarak dan waktu tempuh memakai rute jalan nyata, bukan garis lurus. Angka itu muncul " +
+                    "di layar rencana setelah kamu menekan Buat rencana.",
+                tabular(12, lineHeight = 1.45f), samar, Modifier.padding(top = 6.dp),
+            )
         }
     }
 }
 
-/** 11 — AI Generated Trip Plan. */
+/** 11 — Rencana perjalanan hasil AI Mobility. */
 @Composable
 fun TripPlan11(onNavigate: (String) -> Unit) {
     val p = LocalPalette.current

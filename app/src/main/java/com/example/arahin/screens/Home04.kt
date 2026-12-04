@@ -279,7 +279,7 @@ fun Home04(onNavigate: (String) -> Unit) {
             }
             VSpace(12.dp)
 
-            // bento 2 — AI planner + GPS tile
+            // bento 2 — AI Mobility + GPS tile
             Row(Modifier.fillMaxWidth().height(140.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 ForestTile(Modifier.weight(1f).fillMaxSize()) {
                     Column(Modifier.fillMaxSize().padding(14.dp)) {
@@ -289,7 +289,7 @@ fun Home04(onNavigate: (String) -> Unit) {
                                     .background(chipBlush(Color(0xFFFAFAF7), 0.30f, 0.04f))
                                     .border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(7.dp))
                                     .padding(horizontal = 8.dp, vertical = 3.dp),
-                            ) { Text("PERENCANA AI", tabular(10, FontWeight.SemiBold), Color(0xFFE5EBDD)) }
+                            ) { Text("AI MOBILITY", tabular(10, FontWeight.SemiBold), Color(0xFFE5EBDD)) }
                             Grow()
                             com.example.arahin.design.VIcon("arrowRight", 15.dp, Color(0xFFE5EBDD))
                         }
